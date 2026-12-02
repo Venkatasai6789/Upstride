@@ -1,0 +1,525 @@
+/* ==========================================================================
+   S04 Placement Training Portal — Design Tokens v4
+   Human-Crafted Pure-White & Whisper-Depth System
+   - Pure gallery-white canvas (#FFFFFF) & pure-white cards lifted by
+     whisper-soft hairlines (#ECEEF3) and silky two-layer studio depth shadows
+   - Clean architectural cool-neutrals (#14151A ink, #555D6E / #646D7E copy)
+   - Disciplined editorial accents: Royal Indigo (#5B50E5), Emerald-Teal
+     (#189B7B), Warm Honey Gold (#F5B427), Soft Coral (#E8594F), Sky (#2E90D8)
+   - WCAG 2.2 AA contrast verified across every foreground/background pair
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Base Pure-White & Quiet Architectural Neutral Palette */
+  --color-canvas: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8F9FB;
+  --color-surface-muted: #F2F4F7;
+  --color-surface-track: #F3F4F8;
+
+  /* Whisper-Soft Hairline Borders & Inner Dividers (Never Harsh) */
+  --color-border: #ECEEF3;
+  --color-border-subtle: #F2F4F7;
+  --color-border-strong: #DCE0E8;
+
+  /* Text, Deep Crisp Ink & Iconography (WCAG 2.2 AA Verified)
+     - #14151A on #FFFFFF = 18.23:1
+     - #1F232E on #FFFFFF = 15.69:1
+     - #555D6E on #FFFFFF =  6.61:1
+     - #646D7E on #FFFFFF =  5.21:1 (4.95:1 on #F8F9FB)
+     - #8E96A5 -> strictly disabled states & non-text decorative elements */
+  --color-ink: #14151A;
+  --color-text-primary: #1F232E;
+  --color-text-secondary: #555D6E;
+  --color-text-supporting: #646D7E;
+  --color-text-muted: #8E96A5;
+  --color-icon: #5C6475;
+
+  /* Primary Brand Accent (Refined Royal Indigo — Crisp, Editorial, Human) */
+  --color-brand-700: #4A3ED6;
+  --color-brand-600: #5B50E5;
+  --color-brand-500: #6C61EE;
+  --color-brand-300: #B4AEF9;
+  --color-brand-200: #DEDBFD;
+  --color-brand-100: #ECEAFE;
+  --color-brand-050: #F4F3FE;
+
+  /* Semantic Colours (Restrained Low-Chroma Tints + Verified AA Foregrounds) */
+  --color-success: #0F7660;
+  --color-success-bg: #ECF9F5;
+  --color-success-border: #C8ECE0;
+  --color-success-viz: #189B7B;
+  --color-success-soft: #87DEC6;
+
+  --color-warning: #965E06;
+  --color-warning-bg: #FEF7E8;
+  --color-warning-border: #F7DFAF;
+  --color-warning-viz: #F5B427;
+
+  --color-danger: #BC3430;
+  --color-danger-bg: #FEF2F1;
+  --color-danger-border: #F8D3D0;
+  --color-danger-viz: #E8594F;
+
+  --color-info: #1D62A8;
+  --color-info-bg: #EEF6FD;
+  --color-info-border: #CDE3F9;
+  --color-info-viz: #2E90D8;
+
+  --color-purple: #5243C7;
+  --color-purple-bg: #F3F2FE;
+  --color-purple-border: #DEDBFD;
+
+  /* Rank Medal Palette (Warm Satin Shields — WCAG AA Numeral Contrast) */
+  --color-medal-gold: #F5BE4F;
+  --color-medal-gold-rim: #CF921A;
+  --color-medal-gold-text: #3F2A06;
+  --color-medal-silver: #CBD2DC;
+  --color-medal-silver-rim: #929BA8;
+  --color-medal-silver-text: #272B35;
+  --color-medal-bronze: #E5A679;
+  --color-medal-bronze-rim: #AE6A3F;
+  --color-medal-bronze-text: #3D1F0D;
+
+  /* Learner Trends Soft Pastel Bloom Palette (Calibrated to Ref 1) */
+  --color-bloom-strong: #AEEBB0;
+  --color-bloom-steady: #FAD18A;
+  --color-bloom-focus: #FA9E8F;
+  --color-bloom-base: #F4F6FA;
+
+  /* Data Visualization Palette (Harmonized Across Every Panel) */
+  --color-chart-student: #5B50E5;
+  --color-chart-batch: #F5B427;
+  --color-chart-aptitude: #5B50E5;
+  --color-chart-programming: #7C72F2;
+  --color-chart-attendance: #189B7B;
+  --color-chart-upcoming: #22B89A;
+  --color-chart-reference: #9BA3B2;
+  --color-chart-grid: #F0F2F6;
+
+  /* Typography */
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Spacing Scale (4px base, 8px layout rhythm) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii (Refined Uniform 14px Cards, Crisp 8px Controls) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-pill: 999px;
+
+  /* Silky Studio Depth & Elevation System (Subtle, Never Harsh) */
+  --shadow-none: none;
+  --shadow-card:
+    0 1px 2px rgba(16, 24, 40, 0.026),
+    0 4px 16px -4px rgba(16, 24, 40, 0.055);
+  --shadow-card-hover:
+    0 2px 4px rgba(16, 24, 40, 0.04),
+    0 10px 24px -6px rgba(16, 24, 40, 0.08);
+  --shadow-control: 0 1px 2px rgba(16, 24, 40, 0.045);
+  --shadow-primary-btn:
+    0 1px 2px rgba(91, 80, 229, 0.22),
+    0 2px 6px -1px rgba(91, 80, 229, 0.16);
+  --shadow-segment:
+    0 1px 2px rgba(16, 24, 40, 0.065),
+    0 1px 1px rgba(16, 24, 40, 0.03);
+  --shadow-popover:
+    0 10px 28px -4px rgba(16, 24, 40, 0.10),
+    0 2px 6px rgba(16, 24, 40, 0.04);
+  --shadow-modal: 0 20px 52px -8px rgba(16, 24, 40, 0.16);
+
+  /* Motion */
+  --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-sidebar: 200ms;
+
+  /* Application Shell Geometry */
+  --sidebar-collapsed: 72px;
+  --sidebar-expanded: 232px;
+  --header-height: 64px;
+  --content-max-width: 1440px;
+
+  /* ========================================================================
+     shadcn/ui Semantic Token Bindings (Mapped to S04 v4 Pure-White Depth)
+     ======================================================================== */
+  --radius: 8px;
+  --background: var(--color-canvas);
+  --foreground: var(--color-text-primary);
+
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text-primary);
+
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text-primary);
+
+  --primary: var(--color-brand-600);
+  --primary-foreground: #FFFFFF;
+
+  --secondary: var(--color-surface-subtle);
+  --secondary-foreground: var(--color-text-primary);
+
+  --muted: var(--color-surface-muted);
+  --muted-foreground: var(--color-text-supporting);
+
+  --accent: var(--color-surface-muted);
+  --accent-foreground: var(--color-text-primary);
+
+  --destructive: var(--color-danger);
+  --destructive-foreground: #FFFFFF;
+
+  --border: var(--color-border);
+  --input: var(--color-border-strong);
+  --ring: var(--color-brand-600);
+
+  --chart-1: var(--color-chart-student);
+  --chart-2: var(--color-chart-batch);
+  --chart-3: var(--color-chart-attendance);
+  --chart-4: var(--color-chart-upcoming);
+  --chart-5: var(--color-info-viz);
+
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-text-primary);
+  --sidebar-primary: var(--color-brand-600);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: var(--color-surface-muted);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-brand-600);
+}
+
+/* Tailwind CSS v4 Theme Mapping */
+@theme inline {
+  --font-sans: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Explicit S04 v4 Token Utilities */
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-surface-track: var(--color-surface-track);
+  --color-border-subtle: var(--color-border-subtle);
+  --color-border-strong: var(--color-border-strong);
+  --color-ink: var(--color-ink);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-supporting: var(--color-text-supporting);
+  --color-text-muted: var(--color-text-muted);
+  --color-icon: var(--color-icon);
+
+  --color-brand-700: var(--color-brand-700);
+  --color-brand-600: var(--color-brand-600);
+  --color-brand-500: var(--color-brand-500);
+  --color-brand-300: var(--color-brand-300);
+  --color-brand-200: var(--color-brand-200);
+  --color-brand-100: var(--color-brand-100);
+  --color-brand-050: var(--color-brand-050);
+
+  --color-success: var(--color-success);
+  --color-success-bg: var(--color-success-bg);
+  --color-success-border: var(--color-success-border);
+  --color-success-viz: var(--color-success-viz);
+  --color-success-soft: var(--color-success-soft);
+  --color-warning: var(--color-warning);
+  --color-warning-bg: var(--color-warning-bg);
+  --color-warning-border: var(--color-warning-border);
+  --color-warning-viz: var(--color-warning-viz);
+  --color-danger: var(--color-danger);
+  --color-danger-bg: var(--color-danger-bg);
+  --color-danger-border: var(--color-danger-border);
+  --color-danger-viz: var(--color-danger-viz);
+  --color-info: var(--color-info);
+  --color-info-bg: var(--color-info-bg);
+  --color-info-border: var(--color-info-border);
+  --color-info-viz: var(--color-info-viz);
+  --color-purple: var(--color-purple);
+  --color-purple-bg: var(--color-purple-bg);
+  --color-purple-border: var(--color-purple-border);
+
+  --color-medal-gold: var(--color-medal-gold);
+  --color-medal-gold-rim: var(--color-medal-gold-rim);
+  --color-medal-gold-text: var(--color-medal-gold-text);
+  --color-medal-silver: var(--color-medal-silver);
+  --color-medal-silver-rim: var(--color-medal-silver-rim);
+  --color-medal-silver-text: var(--color-medal-silver-text);
+  --color-medal-bronze: var(--color-medal-bronze);
+  --color-medal-bronze-rim: var(--color-medal-bronze-rim);
+  --color-medal-bronze-text: var(--color-medal-bronze-text);
+
+  --color-bloom-strong: var(--color-bloom-strong);
+  --color-bloom-steady: var(--color-bloom-steady);
+  --color-bloom-focus: var(--color-bloom-focus);
+  --color-bloom-base: var(--color-bloom-base);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-student: var(--color-chart-student);
+  --color-chart-batch: var(--color-chart-batch);
+  --color-chart-aptitude: var(--color-chart-aptitude);
+  --color-chart-programming: var(--color-chart-programming);
+  --color-chart-attendance: var(--color-chart-attendance);
+  --color-chart-upcoming: var(--color-chart-upcoming);
+  --color-chart-reference: var(--color-chart-reference);
+  --color-chart-grid: var(--color-chart-grid);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-full: var(--radius-pill);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-control: var(--shadow-control);
+  --shadow-primary-btn: var(--shadow-primary-btn);
+  --shadow-segment: var(--shadow-segment);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-modal: var(--shadow-modal);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    caret-color: var(--color-brand-600);
+    text-underline-offset: 3px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-100);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+}
+
+/* Tabular numerals helper for scores, ranks, percentages, dates, and counts */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Typography utilities */
+.type-hero {
+  font-size: 50px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 640px) {
+  .type-hero {
+    font-size: 58px;
+    line-height: 60px;
+  }
+}
+
+.type-kpi {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1280px) {
+  .type-kpi {
+    font-size: 34px;
+    line-height: 38px;
+  }
+}
+
+/* Sculpted Pure-White Surface Elevation Helpers (Whisper Border + Silky Depth) */
+.s04-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.s04-card-interactive {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 180ms var(--ease-out-snappy),
+    box-shadow 180ms var(--ease-out-snappy);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .s04-card-interactive:hover {
+    border-color: #E2E5EC;
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+.s04-panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.s04-hero-spectrum {
+  background: linear-gradient(
+    90deg,
+    #F9A99E 0%,
+    #FBC58B 36%,
+    #EAE18E 68%,
+    #A2E6A0 100%
+  );
+}
+
+.s04-hero-spectrum-glow {
+  box-shadow: 0 8px 18px -6px rgba(244, 184, 138, 0.36);
+}
+
+.s04-control-depth {
+  box-shadow: var(--shadow-control);
+}
+
+.s04-primary-depth {
+  box-shadow: var(--shadow-primary-btn);
+}
+
+.s04-segment-active {
+  box-shadow: var(--shadow-segment);
+}
+
+.s04-popover-elevation {
+  box-shadow: var(--shadow-popover);
+}
+
+.s04-modal-elevation {
+  box-shadow: var(--shadow-modal);
+}
+
+/* Entrance animations (once on mount, strictly disabled on prefers-reduced-motion) */
+@keyframes s04-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes s04-stroke-draw {
+  from {
+    stroke-dashoffset: var(--stroke-len, 200);
+  }
+  to {
+    stroke-dashoffset: var(--stroke-target, 0);
+  }
+}
+
+@keyframes s04-bloom-grow {
+  from {
+    transform: scale(0.24);
+    opacity: 0.25;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-s04-bar {
+  transform-origin: bottom;
+  animation: s04-bar-grow 420ms var(--ease-out-snappy) both;
+}
+
+.animate-s04-stroke {
+  animation: s04-stroke-draw 480ms var(--ease-out-snappy) both;
+}
+
+.animate-s04-bloom {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: s04-bloom-grow 520ms var(--ease-out-snappy) both;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
