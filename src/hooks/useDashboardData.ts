@@ -104,15 +104,27 @@ export function useDashboardData(
       const results: SearchResultItem[] = [];
 
       for (const s of dataset.sessions) {
-        const hay = `${s.title} ${s.topicTitle} ${s.trainerName} ${s.deliveryMode} ${s.venue ?? ""}`.toLowerCase();
+        const hay = `${s.title} ${s.topicTitle} ${s.trainerName} ${s.deliveryMode} ${s.venue ?? ""} ${s.attendanceStatus} attendance`.toLowerCase();
         if (hay.includes(q)) {
+          const isRecordedAttendance =
+            s.attendanceStatus === "present" ||
+            s.attendanceStatus === "late" ||
+            s.attendanceStatus === "absent" ||
+            s.attendanceStatus === "cancelled";
           results.push({
             id: `session-${s.id}`,
             kind: "session",
             title: s.title,
             subtitle: `${formatDate(s.date)} · ${s.trainerName}`,
-            badgeText: s.deliveryMode === "online" ? "Online" : "Offline",
-            href: "/schedule",
+            badgeText: isRecordedAttendance
+              ? s.attendanceStatus.charAt(0).toUpperCase() +
+                s.attendanceStatus.slice(1)
+              : s.deliveryMode === "online"
+                ? "Online"
+                : "Offline",
+            href: isRecordedAttendance
+              ? `/attendance?session=${s.id}`
+              : "/schedule",
           });
         }
       }

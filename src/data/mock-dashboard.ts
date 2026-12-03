@@ -237,6 +237,7 @@ export const mockDashboardDataset: DashboardDataset = {
       meetingUrl: null,
       venue: "Academic Block B · Room 204",
       attendanceStatus: "present",
+      attendanceMarkedAt: "17:56",
     },
     {
       id: "ses-02",
@@ -254,6 +255,7 @@ export const mockDashboardDataset: DashboardDataset = {
       meetingPlatform: "Google Meet",
       meetingUrl: "https://meet.google.com/s04-apt-week1",
       attendanceStatus: "present",
+      attendanceMarkedAt: "18:28",
     },
     // Week 2 (16 Nov – 22 Nov)
     {
@@ -272,6 +274,7 @@ export const mockDashboardDataset: DashboardDataset = {
       meetingUrl: null,
       venue: "Seminar Hall 1 · Main Wing",
       attendanceStatus: "present",
+      attendanceMarkedAt: "17:58",
     },
     {
       id: "ses-04",
@@ -289,6 +292,7 @@ export const mockDashboardDataset: DashboardDataset = {
       meetingPlatform: "Google Meet",
       meetingUrl: "https://meet.google.com/s04-apt-week2",
       attendanceStatus: "late",
+      attendanceMarkedAt: "19:14",
     },
     {
       id: "ses-05",
@@ -324,6 +328,7 @@ export const mockDashboardDataset: DashboardDataset = {
       meetingUrl: null,
       venue: "Academic Block B · Room 204",
       attendanceStatus: "present",
+      attendanceMarkedAt: "18:11",
     },
     {
       id: "ses-07",
@@ -358,6 +363,7 @@ export const mockDashboardDataset: DashboardDataset = {
       meetingPlatform: "Google Meet",
       meetingUrl: "https://meet.google.com/s04-apt-rev",
       attendanceStatus: "present",
+      attendanceMarkedAt: "17:27",
     },
     // Week 4 (30 Nov – 06 Dec) — Current week (asOf: 01 Dec 2026, 3:30 PM)
     {
@@ -376,6 +382,7 @@ export const mockDashboardDataset: DashboardDataset = {
       meetingUrl: null,
       venue: "Academic Block B · Room 204",
       attendanceStatus: "present",
+      attendanceMarkedAt: "17:55",
     },
     {
       id: "ses-09",

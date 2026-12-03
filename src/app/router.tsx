@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
+import { AttendancePage } from "@/pages/AttendancePage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
@@ -17,7 +18,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/attendance",
-    element: <PlaceholderPage routeId="attendance" />,
+    element: <AttendancePage />,
   },
   {
     path: "/assessments",

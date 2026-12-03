@@ -37,6 +37,8 @@ export interface RoadmapTopic {
   phaseId: ProgrammePhaseId;
   moduleTitle: string;
   title: string;
+  /** Concise sub-concepts covered in this topic (populated only for confirmed published topics). */
+  conceptsCovered?: string[];
   status: TopicStatus;
   /** Only published topics in scope enter roadmap completion calculations. */
   published: boolean;
@@ -85,6 +87,8 @@ export interface TrainingSession {
   meetingUrl: string | null;
   venue?: string;
   attendanceStatus: AttendanceRecordStatus;
+  /** Optional 24h HH:mm timestamp when attendance was recorded (present/late conducted sessions only). */
+  attendanceMarkedAt?: string;
   rescheduledNote?: string;
 }
 
