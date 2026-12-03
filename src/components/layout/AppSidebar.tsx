@@ -1,5 +1,11 @@
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   Sheet,
   SheetContent,
@@ -59,12 +65,19 @@ function SidebarNavList({
   expanded,
   inDrawer = false,
   onNavigate,
+  onExpand,
 }: {
   expanded: boolean;
   inDrawer?: boolean;
   onNavigate?: () => void;
+  onExpand?: () => void;
 }) {
   const { pathname } = useLocation();
+  const [coursesOpen, setCoursesOpen] = useState(pathname.startsWith("/roadmap"));
+
+  useEffect(() => {
+    if (pathname.startsWith("/roadmap")) setCoursesOpen(true);
+  }, [pathname]);
 
   return (
     <nav
@@ -77,6 +90,114 @@ function SidebarNavList({
           item.path === "/"
             ? pathname === "/"
             : pathname === item.path || pathname.startsWith(`${item.path}/`);
+
+        if (item.children?.length) {
+          const coursesTrigger = (
+            <CollapsibleTrigger asChild>
+              <button
+                type="button"
+                onClick={(event) => {
+                  if (!expanded && !inDrawer) {
+                    event.preventDefault();
+                    onExpand?.();
+                    setCoursesOpen(true);
+                  }
+                }}
+                aria-expanded={expanded && coursesOpen}
+                aria-controls={
+                  expanded
+                    ? `courses-navigation-list-${inDrawer ? "mobile" : "desktop"}`
+                    : undefined
+                }
+                className={cn(
+                  "group flex items-center rounded-[10px] text-[13.5px] leading-5 transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+                  expanded
+                    ? "h-10 w-full gap-3 px-3"
+                    : "mx-auto size-10 justify-center p-0",
+                  isActive
+                    ? "bg-surface-muted font-medium text-ink"
+                    : "font-normal text-text-secondary hover:bg-surface-subtle hover:text-ink"
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "size-[19px] shrink-0 transition-colors duration-150",
+                    isActive ? "text-ink" : "text-icon group-hover:text-ink"
+                  )}
+                  strokeWidth={isActive ? 2.1 : 1.75}
+                  aria-hidden="true"
+                />
+                {expanded ? (
+                  <>
+                    <span className="min-w-0 flex-1 truncate text-left whitespace-nowrap">
+                      {item.label}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "size-4 shrink-0 text-icon transition-transform duration-150",
+                        coursesOpen && "rotate-180"
+                      )}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                  </>
+                ) : (
+                  <span className="sr-only">{item.label}</span>
+                )}
+              </button>
+            </CollapsibleTrigger>
+          );
+
+          return (
+            <Collapsible
+              key={item.id}
+              open={coursesOpen}
+              onOpenChange={setCoursesOpen}
+              className="flex flex-col"
+            >
+              {!expanded && !inDrawer ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>{coursesTrigger}</TooltipTrigger>
+                  <TooltipContent side="right">
+                    <span>Courses</span>
+                  </TooltipContent>
+                </Tooltip>
+              ) : coursesTrigger}
+              {expanded && (
+                <CollapsibleContent
+                  id={`courses-navigation-list-${inDrawer ? "mobile" : "desktop"}`}
+                  className="courses-navigation-content overflow-hidden"
+                >
+                  <div className="ml-[21px] mt-1 flex flex-col gap-0.5 border-l border-border-subtle pl-2.5">
+                    {item.children.map((child) => {
+                      const isChildActive =
+                        child.path === "/roadmap"
+                          ? pathname === child.path
+                          : pathname === child.path || pathname.startsWith(`${child.path}/`);
+
+                      return (
+                        <NavLink
+                          key={child.path}
+                          to={child.path}
+                          onClick={onNavigate}
+                          aria-current={isChildActive ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-9 items-center rounded-[7px] px-2.5 text-[12px] leading-4 transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+                            isChildActive
+                              ? "bg-[#F3F7FF] font-semibold text-[#1D4ED8]"
+                              : "text-text-secondary hover:bg-surface-subtle hover:text-ink"
+                          )}
+                        >
+                          <span className="truncate">{child.label}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                </CollapsibleContent>
+              )}
+            </Collapsible>
+          );
+        }
 
         // Always pass a resolved static className string (never a function)
         // so Radix TooltipTrigger asChild Slot merges attributes cleanly.
@@ -189,7 +310,7 @@ export function AppSidebar({
         </Tooltip>
 
         {/* Primary 7 Navigation Items */}
-        <SidebarNavList expanded={expanded} />
+        <SidebarNavList expanded={expanded} onExpand={onToggleExpand} />
 
         {/* Anchored Footer: Profile Card + Separate WhatsApp Action */}
         <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-border-subtle p-3">

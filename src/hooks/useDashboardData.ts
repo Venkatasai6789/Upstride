@@ -153,7 +153,7 @@ export function useDashboardData(
             title: t.title,
             subtitle: t.moduleTitle,
             badgeText: formatTopicStatusLabel(t.status),
-            href: "/roadmap",
+            href: `/roadmap/${t.phaseId}?scale=weekly&topic=${t.id}`,
           });
         }
       }

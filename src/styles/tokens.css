@@ -511,6 +511,94 @@
   animation: s04-bloom-grow 520ms var(--ease-out-snappy) both;
 }
 
+/* Optical zoom choreography for Roadmap Monthly <-> Weekly & Programme <-> Course */
+@keyframes s04-roadmap-zoom-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.955);
+    filter: blur(1.5px);
+  }
+  45% {
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes s04-roadmap-zoom-out {
+  0% {
+    opacity: 0;
+    transform: scale(1.035);
+    filter: blur(1.5px);
+  }
+  45% {
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+
+.animate-s04-zoom-in {
+  transform-origin: center top;
+  animation: s04-roadmap-zoom-in 220ms var(--ease-out-snappy) both;
+}
+
+.animate-s04-zoom-out {
+  transform-origin: center top;
+  animation: s04-roadmap-zoom-out 190ms var(--ease-out-snappy) both;
+}
+
+/* Sculpted subtle scrollbar for horizontal roadmap viewport */
+.s04-timeline-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.s04-timeline-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+
+.s04-timeline-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.s04-timeline-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-strong);
+  border-radius: 999px;
+}
+
+/* Hover-gated tactile timeline span cards (Nova span geometry, S04 whisper depth) */
+.s04-timeline-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: none;
+  transition:
+    border-color 150ms var(--ease-out-snappy),
+    background-color 150ms var(--ease-out-snappy),
+    transform 150ms var(--ease-out-snappy);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .s04-timeline-card:hover {
+    border-color: var(--color-brand-300);
+  }
+}
+
+.s04-timeline-card:active {
+  transform: scale(0.985);
+}
+
+.roadmap-page .s04-card {
+  box-shadow: none;
+}
+
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -15,6 +15,7 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   subtitle: string;
+  children?: { label: string; path: string }[];
 }
 
 /**
@@ -31,10 +32,17 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   },
   {
     id: "roadmap",
-    label: "My Roadmap",
+    label: "Courses",
     path: "/roadmap",
     icon: BookOpen,
-    subtitle: "Four-month syllabus timeline and topic status",
+    subtitle: "S04 programme roadmap and monthly courses",
+    children: [
+      { label: "Programme roadmap", path: "/roadmap" },
+      { label: "Month 1 · Aptitude", path: "/roadmap/month-1" },
+      { label: "Month 2 · Programming Phase 1", path: "/roadmap/month-2" },
+      { label: "Month 3 · Programming Phase 2", path: "/roadmap/month-3" },
+      { label: "Month 4 · Programming Phase 3", path: "/roadmap/month-4" },
+    ],
   },
   {
     id: "schedule",

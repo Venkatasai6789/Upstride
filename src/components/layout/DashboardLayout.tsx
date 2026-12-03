@@ -42,7 +42,11 @@ export function DashboardLayout({
     pageSubtitle === undefined ? activeNav.subtitle : pageSubtitle || undefined;
 
   return (
-    <div className="flex min-h-screen w-full bg-canvas text-text-primary">
+    <div
+      className={`flex min-h-screen w-full bg-canvas text-text-primary ${
+        location.pathname.startsWith("/roadmap") ? "roadmap-layout" : ""
+      }`}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[8px] focus:border focus:border-brand-600 focus:bg-surface focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-600 s04-popover-elevation"
@@ -75,7 +79,9 @@ export function DashboardLayout({
 
         <main
           id="main-content"
-          className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 sm:px-6 xl:px-8 xl:py-7"
+          className={`mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 sm:px-6 xl:px-8 xl:py-7 ${
+            location.pathname.startsWith("/roadmap") ? "bg-[#F5F6F8]" : ""
+          }`}
         >
           {children}
         </main>

@@ -153,7 +153,7 @@ export function ProgrammeHero({ className }: ProgrammeHeroProps) {
               return (
                 <Link
                   key={`label-${phase.id}`}
-                  to="/roadmap"
+                  to={`/roadmap/${phase.id}`}
                   className="group min-w-0 rounded-[6px] py-0.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                 >
                   <div className="flex items-center gap-1.5">
