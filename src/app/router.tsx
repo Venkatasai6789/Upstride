@@ -3,6 +3,7 @@ import { AssessmentsPage } from "@/pages/AssessmentsPage";
 import { AttendancePage } from "@/pages/AttendancePage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { SchedulePage } from "@/pages/SchedulePage";
 
 export const router = createBrowserRouter([
   {
@@ -15,7 +16,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/schedule",
-    element: <PlaceholderPage routeId="schedule" />,
+    element: <SchedulePage />,
   },
   {
     path: "/attendance",
