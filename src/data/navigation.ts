@@ -3,9 +3,7 @@ import {
   BookOpen,
   CalendarCheck,
   CalendarDays,
-  ChartNoAxesCombined,
   ClipboardList,
-  FileChartColumn,
   LayoutDashboard,
 } from "lucide-react";
 
@@ -37,7 +35,6 @@ export const NAVIGATION_ITEMS: NavItem[] = [
     icon: BookOpen,
     subtitle: "S04 programme roadmap and monthly courses",
     children: [
-      { label: "Programme roadmap", path: "/roadmap" },
       { label: "Month 1 · Aptitude", path: "/roadmap/month-1" },
       { label: "Month 2 · Programming Phase 1", path: "/roadmap/month-2" },
       { label: "Month 3 · Programming Phase 2", path: "/roadmap/month-3" },
@@ -64,19 +61,5 @@ export const NAVIGATION_ITEMS: NavItem[] = [
     path: "/assessments",
     icon: ClipboardList,
     subtitle: "External quizzes, coding challenges, and deadlines",
-  },
-  {
-    id: "performance",
-    label: "Performance",
-    path: "/performance",
-    icon: ChartNoAxesCombined,
-    subtitle: "Published marks, batch comparison, and S04 standings",
-  },
-  {
-    id: "weekly-reports",
-    label: "Weekly Reports",
-    path: "/weekly-reports",
-    icon: FileChartColumn,
-    subtitle: "Weekly participation and published score summaries",
   },
 ];

@@ -1,11 +1,5 @@
 import { MapPin, Video } from "lucide-react";
-import { ScheduleStatusPill } from "@/components/schedule/ScheduleStatusPill";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { formatDuration, formatTimeRange } from "@/lib/formatters";
+import { formatTimeRange } from "@/lib/formatters";
 import type { EnrichedScheduleSession } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
@@ -17,49 +11,11 @@ export interface ScheduleSessionBlockProps {
   className?: string;
 }
 
-function getCardToneClasses(item: EnrichedScheduleSession): {
-  surface: string;
-  avatar: string;
-  tag: string;
-} {
-  if (item.isCancelled) {
-    return {
-      surface:
-        "border-[#E2E5EC] bg-[#F4F5F8] text-text-secondary hover:border-border-strong hover:bg-[#ECEFF4]",
-      avatar: "border-border-strong bg-surface text-text-supporting",
-      tag: "text-text-supporting",
-    };
-  }
-
-  if (item.session.deliveryMode === "online") {
-    return {
-      surface:
-        item.session.status === "online_link_pending"
-          ? "border-dashed border-[#B7CFF4] bg-[#EEF5FE] hover:border-[#8DB4EE] hover:bg-[#E7F0FD]"
-          : "border-[#D3E3FA] bg-[#EEF5FE] hover:border-[#A9C7F5] hover:bg-[#E7F0FD]",
-      avatar: "border-[#C5DAF8] bg-surface text-[#1D62A8]",
-      tag: "text-[#1D62A8]",
-    };
-  }
-
-  // Offline / In-Person warm sandstone card matching reference workshop surface + S04 palette
-  return {
-    surface:
-      item.session.status === "rescheduled"
-        ? "border-[#ECCB87] bg-[#FEF7E8] hover:border-[#DFAF4F] hover:bg-[#FDF1D6]"
-        : "border-[#F3DFBE] bg-[#FDF6EC] hover:border-[#E5C48F] hover:bg-[#FCF0DF]",
-    avatar: "border-[#EED5AD] bg-surface text-[#965E06]",
-    tag: "text-[#965E06]",
-  };
-}
-
 /**
- * Reference-calibrated Timetable Session Card:
- * - Clean soft-tinted card surface (`#EEF5FE` sky for Online, `#FDF6EC` warm sand for Offline)
- * - Crisp title + tabular evening time range (`6:30 PM – 8:00 PM`)
- * - Strictly replaces the reference's multi-avatar `+7` cluster with:
- *   1) Single Course Coordinator initials badge + name
- *   2) Platform tag (`on Google Meet`) for Online OR room/hall tag (`Room 204`) for Offline
+ * Redesigned Timetable Session Card:
+ * - Online: `#f0f5ff` body, `#e0eafc` top band with dashed `#aec3ec` divider
+ * - Offline: `#fff8ea` body, `#fbedcf` top band with dashed `#e3c98a` divider
+ * - Dashed outer border when `online_link_pending`
  */
 export function ScheduleSessionBlock({
   item,
@@ -70,126 +26,135 @@ export function ScheduleSessionBlock({
 }: ScheduleSessionBlockProps) {
   const { session } = item;
   const isOnline = session.deliveryMode === "online";
-  const tone = getCardToneClasses(item);
+  const isPendingLink =
+    isOnline && (session.status === "online_link_pending" || !session.meetingUrl);
   const timeRange = formatTimeRange(session.startTime, session.endTime);
 
-  const showTopStatusPill =
-    item.isCancelled ||
-    session.status === "rescheduled" ||
-    session.status === "online_link_pending" ||
-    (item.isToday && !item.isPast);
+  const cardSurface = item.isCancelled
+    ? "border-[#E2E5EC] bg-[#F4F5F8] text-text-secondary"
+    : isOnline
+      ? cn(
+          "border-[#cfdcf6] bg-[#f0f5ff] text-[#2b4a8a]",
+          isPendingLink && "border-dashed"
+        )
+      : "border-[#f0dfb6] bg-[#fff8ea] text-[#8a5a12]";
 
-  const buttonNode = (
-    <button
-      type="button"
+  const bandSurface = item.isCancelled
+    ? "border-[#D6DAE4] bg-[#EAECEF] text-text-secondary"
+    : isOnline
+      ? "border-[#aec3ec] bg-[#e0eafc] text-[#2b4a8a]"
+      : "border-[#e3c98a] bg-[#fbedcf] text-[#8a5a12]";
+
+  const showTodayChip = item.isToday && !item.isCancelled && !item.isPast;
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => onSelect(item)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(item);
+        }
+      }}
       aria-label={`${session.title}, ${timeRange}, ${session.trainerName}, ${item.platformTag}. Click for details.`}
       className={cn(
-        "group flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[9px] border px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 active:scale-[0.99]",
-        tone.surface,
+        "group flex h-full w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-[12px] border text-left transition-shadow duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600",
+        cardSurface,
         isSelected && "ring-2 ring-brand-600 ring-offset-1 ring-offset-surface",
         className
       )}
     >
-      {/* Title */}
-      <p
+      {/* Top Time Band */}
+      <div
         className={cn(
-          "min-w-0 font-semibold tracking-[-0.01em] text-ink",
-          compact
-            ? "line-clamp-1 text-[12px] leading-4"
-            : "line-clamp-2 text-[12.5px] leading-[16.5px]",
-          item.isCancelled && "line-through text-text-secondary"
+          "flex flex-wrap items-center justify-between gap-2 border-b border-dashed px-3 py-2 text-[12px] font-semibold tabular-nums",
+          bandSurface
         )}
       >
-        {session.title}
-      </p>
-
-      {/* Time Window (Tabular Numerals) */}
-      <p className="mt-0.5 truncate text-[11px] leading-[15px] text-text-secondary tabular-nums">
-        {timeRange}
-      </p>
-
-      {/* Compact Status Badge only when notable (Cancelled / Rescheduled / Link pending / Today) */}
-      {showTopStatusPill && !compact && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          {item.isToday && !item.isCancelled && !item.isPast ? (
-            <span className="inline-flex h-[18px] items-center rounded-full bg-brand-600 px-2 text-[10px] leading-none font-semibold text-white">
-              Today
-            </span>
-          ) : (
-            <ScheduleStatusPill status={session.status} compact />
-          )}
-        </div>
-      )}
-
-      {/* Pinned Bottom Metadata: Coordinator + Platform/Room Tag (Zero multi-avatar +7) */}
-      <div className="mt-auto flex min-w-0 flex-col gap-1 pt-1.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border text-[9px] font-bold tracking-[-0.02em]",
-              tone.avatar
-            )}
-          >
-            {item.coordinatorInitials}
+        <span className="truncate">{timeRange}</span>
+        {showTodayChip ? (
+          <span className="inline-flex items-center rounded-full bg-brand-600 px-2.5 py-0.5 text-[10.5px] leading-none font-bold text-white">
+            Today
           </span>
-          <span className="min-w-0 truncate text-[11.5px] leading-4 font-medium text-text-primary">
-            {session.trainerName}
+        ) : isPendingLink && !item.isCancelled ? (
+          <span className="inline-flex items-center rounded-full bg-[#fdf0c4] px-2.5 py-0.5 text-[10.5px] leading-none font-bold text-[#8a5a12]">
+            Link pending
           </span>
-        </div>
+        ) : session.status === "rescheduled" ? (
+          <span className="inline-flex items-center rounded-full bg-[#fdf0c4] px-2.5 py-0.5 text-[10.5px] leading-none font-bold text-[#8a5a12]">
+            Rescheduled
+          </span>
+        ) : item.isCancelled ? (
+          <span className="inline-flex items-center rounded-full bg-danger-bg px-2.5 py-0.5 text-[10.5px] leading-none font-bold text-danger">
+            Cancelled
+          </span>
+        ) : null}
+      </div>
 
-        <div
+      {/* Card Body */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
+        <p
           className={cn(
-            "flex min-w-0 items-center gap-1 text-[11px] leading-4 font-medium",
-            tone.tag
+            "min-w-0 font-bold leading-[1.3] text-ink",
+            compact ? "line-clamp-1 text-[13.5px]" : "line-clamp-2 text-[15px]",
+            item.isCancelled && "line-through text-text-secondary"
           )}
         >
-          {isOnline ? (
-            <Video
-              className="size-3 shrink-0"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
-          ) : (
-            <MapPin
-              className="size-3 shrink-0"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
-          )}
-          <span className="truncate">{item.platformTag}</span>
-        </div>
-      </div>
-    </button>
-  );
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{buttonNode}</TooltipTrigger>
-      <TooltipContent
-        side="top"
-        collisionPadding={12}
-        className="max-w-[260px] flex-col items-start gap-1 rounded-[10px] border border-border bg-surface p-3 text-left text-text-primary s04-popover-elevation [&>svg]:bg-surface [&>svg]:fill-surface"
-      >
-        <div className="flex w-full items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-text-supporting tabular-nums">
-            {timeRange} · {formatDuration(session.durationMinutes)}
-          </span>
-          <ScheduleStatusPill status={session.status} compact />
-        </div>
-        <p className="text-xs leading-4 font-semibold text-ink">
           {session.title}
         </p>
-        <p className="text-[11px] leading-4 text-text-secondary">
-          Coordinator: {session.trainerName}
-        </p>
-        <p className="text-[11px] leading-4 text-text-supporting">
-          {isOnline
-            ? `${session.meetingPlatform ?? "Google Meet"} (${session.meetingUrl ? "Link ready" : "Link pending"})`
-            : session.venue ?? "Offline venue"}
-        </p>
-      </TooltipContent>
-    </Tooltip>
+
+        <div className="mt-auto flex flex-col gap-2 text-[13px]">
+          <div className="flex min-w-0 items-center gap-2 font-medium text-ink">
+            <span
+              aria-hidden="true"
+              className="grid size-6 shrink-0 place-items-center rounded-full border border-current bg-surface text-[9px] font-bold"
+            >
+              {item.coordinatorInitials}
+            </span>
+            <span className="truncate">{session.trainerName}</span>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold">
+            {isOnline ? (
+              <>
+                <Video
+                  className="size-[15px] shrink-0"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                {session.meetingUrl ? (
+                  <a
+                    href={session.meetingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="truncate underline underline-offset-2 hover:opacity-80"
+                  >
+                    Join on {session.meetingPlatform ?? "Google Meet"}
+                  </a>
+                ) : (
+                  <span className="truncate">
+                    on {session.meetingPlatform ?? "Google Meet"}
+                  </span>
+                )}
+              </>
+            ) : (
+              <>
+                <MapPin
+                  className="size-[15px] shrink-0"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {session.venue ?? "Offline venue"}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

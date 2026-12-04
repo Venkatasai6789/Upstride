@@ -24,6 +24,10 @@ export interface ProgrammePhase {
   startDate: string; // ISO YYYY-MM-DD
   endDate: string; // ISO YYYY-MM-DD
   syllabusConfirmed: boolean;
+  /** Optional month-end target score percentage (0-100). */
+  targetScorePercent?: number;
+  /** Optional month-end target attendance percentage (0-100). */
+  targetAttendancePercent?: number;
 }
 
 export type TopicStatus =
@@ -46,6 +50,14 @@ export interface RoadmapTopic {
   completedDate?: string; // ISO YYYY-MM-DD
   linkedSessionId?: string;
   linkedAssessmentId?: string;
+  /** Optional study & revision links for confirmed topics. */
+  notesUrl?: string | null;
+  recordingUrl?: string | null;
+  practiceUrl?: string | null;
+  /** Key formulas or revision takeaways for the topic. */
+  formulaSummary?: string[];
+  /** Optional prerequisites shown on upcoming sessions when provided. */
+  prerequisites?: string[];
 }
 
 export type DeliveryMode = "online" | "offline";

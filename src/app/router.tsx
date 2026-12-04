@@ -3,8 +3,6 @@ import { AssessmentsPage } from "@/pages/AssessmentsPage";
 import { AttendancePage } from "@/pages/AttendancePage";
 import { CourseRoadmapPage } from "@/pages/CourseRoadmapPage";
 import { DashboardPage } from "@/pages/DashboardPage";
-import { PlaceholderPage } from "@/pages/PlaceholderPage";
-import { RoadmapPage } from "@/pages/RoadmapPage";
 import { SchedulePage } from "@/pages/SchedulePage";
 
 export const router = createBrowserRouter([
@@ -14,7 +12,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/roadmap",
-    element: <RoadmapPage />,
+    element: <Navigate to="/roadmap/month-1" replace />,
   },
   {
     path: "/roadmap/:courseId",
@@ -31,14 +29,6 @@ export const router = createBrowserRouter([
   {
     path: "/assessments",
     element: <AssessmentsPage />,
-  },
-  {
-    path: "/performance",
-    element: <PlaceholderPage routeId="performance" />,
-  },
-  {
-    path: "/weekly-reports",
-    element: <PlaceholderPage routeId="weekly-reports" />,
   },
   {
     path: "*",

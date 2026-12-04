@@ -1,5 +1,6 @@
 export interface StudentProfile {
   id: string;
+  registerNumber?: string;
   fullName: string;
   shortName: string;
   initials: string;

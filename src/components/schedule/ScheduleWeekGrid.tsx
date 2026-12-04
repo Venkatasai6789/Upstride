@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
-import { CalendarOff, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { CalendarOff } from "lucide-react";
 import { ScheduleSessionBlock } from "@/components/schedule/ScheduleSessionBlock";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/formatters";
@@ -20,44 +20,7 @@ export interface ScheduleWeekGridProps {
   onResetFilters: () => void;
 }
 
-const HOUR_ROW_HEIGHT_PX = 148;
-
-/**
- * Diagonal strike-off hatching layer using pure SVG `<pattern>` (zero CSS gradients).
- * Mirrors the attached reference image's Friday column hatching for unscheduled days.
- */
-function UnscheduledHatchPattern({ label }: { label: string }) {
-  const patternId = useId();
-
-  return (
-    <div
-      aria-label={label}
-      className="pointer-events-none absolute inset-0 bg-[#FAFBFD]"
-    >
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="h-full w-full"
-      >
-        <defs>
-          <pattern
-            id={patternId}
-            width="10"
-            height="10"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M-1,1 L1,-1 M-1,11 L11,-1 M9,11 L11,9"
-              stroke="#E6E9F0"
-              strokeWidth="1.05"
-            />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill={`url(#${patternId})`} />
-      </svg>
-    </div>
-  );
-}
+const HOUR_ROW_HEIGHT_PX = 150;
 
 /**
  * Reference-Calibrated Weekly Timetable Grid:
@@ -76,7 +39,6 @@ export function ScheduleWeekGrid({
   selectedSessionId,
   hasActiveFilters,
   onSelectSession,
-  onNavigateWeek,
   onJumpToday,
   onResetFilters,
 }: ScheduleWeekGridProps) {
@@ -99,6 +61,12 @@ export function ScheduleWeekGrid({
         : layout.endHour === 12
           ? "12 PM"
           : `${layout.endHour} AM`;
+
+  const dynamicGridCols = `76px ${layout.days
+    .map((d) =>
+      d.blocks.length > 0 ? "minmax(250px, 1.7fr)" : "minmax(115px, 0.8fr)"
+    )
+    .join(" ")}`;
 
   return (
     <div className="min-w-0 border-t border-border">
@@ -187,13 +155,7 @@ export function ScheduleWeekGrid({
             </div>
 
             {/* Mobile Single-Day Slot Body */}
-            <div className="relative min-w-0 flex-1">
-              {activeMobileDay.isUnscheduledDay && (
-                <UnscheduledHatchPattern
-                  label={`No classes scheduled on ${formatDate(activeMobileDay.isoDate)}`}
-                />
-              )}
-
+            <div className="relative min-w-0 flex-1 bg-surface">
               {layout.hours.map((hr, idx) => (
                 <div
                   key={`mob-line-${hr.hour24}`}
@@ -248,37 +210,22 @@ export function ScheduleWeekGrid({
         </div>
       </div>
 
-      {/* Tablet & Desktop (>= 640px): Reference-Exact 7-Column Timetable Grid */}
+      {/* Tablet & Desktop (>= 640px): Dynamic-Width 7-Column Timetable Grid */}
       <div className="s04-timeline-scroll hidden w-full min-w-0 overflow-x-auto sm:block">
-        <div className="min-w-[820px] lg:min-w-0">
-          {/* Header Row: Top-Left < > Steppers + MON–SUN Date Headers */}
-          <div className="grid grid-cols-[72px_repeat(7,minmax(0,1fr))] border-b border-border bg-surface-subtle/75">
-            {/* Corner Cell matching Reference < > Steppers */}
-            <div className="sticky left-0 z-20 flex h-10 items-center justify-center gap-1 border-r border-border bg-surface-subtle px-2">
-              <button
-                type="button"
-                onClick={() => onNavigateWeek(-1)}
-                aria-label="Previous week"
-                className="flex size-6 items-center justify-center rounded-[5px] text-text-supporting transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-600"
-              >
-                <ChevronLeft className="size-3.5" strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateWeek(1)}
-                aria-label="Next week"
-                className="flex size-6 items-center justify-center rounded-[5px] text-text-supporting transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-600"
-              >
-                <ChevronRight className="size-3.5" strokeWidth={2} />
-              </button>
-            </div>
+        <div className="min-w-[900px]">
+          {/* Header Row: Time Gutter + MON–SUN Date Headers */}
+          <div
+            style={{ gridTemplateColumns: dynamicGridCols }}
+            className="grid border-b border-border bg-surface-subtle"
+          >
+            <div className="sticky left-0 z-20 border-r border-border bg-surface-subtle" />
 
             {layout.days.map((day) => (
               <div
                 key={`hdr-${day.isoDate}`}
                 className={cn(
-                  "relative flex h-10 items-center justify-center gap-1.5 border-r border-border-subtle px-2 last:border-r-0",
-                  day.isToday && "bg-brand-050/65"
+                  "relative flex items-center justify-center gap-1.5 border-l border-border py-3.5 px-2 first:border-l-0",
+                  day.isToday && "bg-brand-050 text-brand-700"
                 )}
               >
                 {day.isToday && (
@@ -289,12 +236,12 @@ export function ScheduleWeekGrid({
                 )}
                 <span
                   className={cn(
-                    "truncate text-[11.5px] leading-4 tracking-[0.04em] uppercase tabular-nums",
+                    "truncate text-[12px] leading-4 tracking-[0.06em] uppercase tabular-nums",
                     day.isToday
                       ? "font-bold text-brand-700"
-                      : day.isUnscheduledDay
-                        ? "font-medium text-text-supporting"
-                        : "font-semibold text-text-secondary"
+                      : day.blocks.length > 0
+                        ? "font-semibold text-ink"
+                        : "font-semibold text-text-supporting"
                   )}
                 >
                   {day.headerLabel}
@@ -302,7 +249,7 @@ export function ScheduleWeekGrid({
                 {day.isToday && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-[2px] bg-brand-600"
+                    className="absolute inset-x-0 -bottom-px h-[2px] bg-brand-600"
                   />
                 )}
               </div>
@@ -311,30 +258,33 @@ export function ScheduleWeekGrid({
 
           {/* Timetable Body: Time Gutter + 7 Day Columns */}
           <div
-            style={{ height: `${totalBodyHeight}px` }}
-            className="grid grid-cols-[72px_repeat(7,minmax(0,1fr))] bg-surface"
+            style={{
+              height: `${totalBodyHeight}px`,
+              gridTemplateColumns: dynamicGridCols,
+            }}
+            className="grid bg-surface"
           >
             {/* Left Time Axis Gutter */}
-            <div className="sticky left-0 z-20 border-r border-border bg-surface">
+            <div className="sticky left-0 z-20 relative border-r border-border bg-surface">
               {layout.hours.map((hr, idx) => (
                 <div
                   key={`axis-${hr.hour24}`}
                   style={{ top: `${hr.topPercent}%` }}
-                  className="pointer-events-none absolute inset-x-0 flex justify-center"
+                  className="pointer-events-none absolute inset-x-0 flex justify-end pr-3.5"
                 >
                   <span
                     className={cn(
-                      "text-[11.5px] leading-4 font-medium text-text-supporting tabular-nums",
+                      "text-[12px] leading-4 font-medium text-text-supporting tabular-nums",
                       idx === 0
-                        ? "pt-2.5"
-                        : "-translate-y-1/2 bg-surface px-1.5"
+                        ? "pt-2"
+                        : "-translate-y-1/2 bg-surface px-1"
                     )}
                   >
                     {hr.label}
                   </span>
                 </div>
               ))}
-              <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[11.5px] leading-4 font-medium text-text-supporting tabular-nums">
+              <span className="pointer-events-none absolute right-3.5 bottom-2 text-[12px] leading-4 font-medium text-text-supporting tabular-nums">
                 {endHourLabel}
               </span>
             </div>
@@ -349,18 +299,11 @@ export function ScheduleWeekGrid({
                   role="region"
                   aria-label={`${day.weekdayShort}, ${formatDate(day.isoDate)}${day.isToday ? " (Today)" : ""}`}
                   className={cn(
-                    "relative border-r border-border-subtle last:border-r-0",
-                    day.isToday && "bg-brand-050/[0.22]"
+                    "relative border-l border-border",
+                    day.isToday ? "bg-[#fbfbff]" : "bg-surface"
                   )}
                 >
-                  {/* Diagonal Strike-Off Hatching on Unscheduled Days (Reference Friday Column) */}
-                  {day.isUnscheduledDay && (
-                    <UnscheduledHatchPattern
-                      label={`No classes scheduled on ${day.weekdayShort}, ${formatDate(day.isoDate)}`}
-                    />
-                  )}
-
-                  {/* Horizontal Hourly + Half-Hour Gridlines */}
+                  {/* Horizontal Hourly Gridlines */}
                   {layout.hours.map((hr, idx) => (
                     <div
                       key={`grid-${day.isoDate}-${hr.hour24}`}
@@ -370,13 +313,9 @@ export function ScheduleWeekGrid({
                       }}
                       className={cn(
                         "pointer-events-none absolute inset-x-0 z-[1]",
-                        idx > 0 && "border-t border-border-subtle"
+                        idx > 0 && "border-t border-border"
                       )}
-                    >
-                      {!day.isUnscheduledDay && (
-                        <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-border-subtle/55" />
-                      )}
-                    </div>
+                    />
                   ))}
 
                   {/* Current Time Line when asOfDate time sits inside grid range */}
@@ -387,7 +326,7 @@ export function ScheduleWeekGrid({
                       className="pointer-events-none absolute inset-x-0 z-[3] flex items-center"
                     >
                       <span className="-ml-1 size-2 rounded-full bg-brand-600" />
-                      <span className="h-[1.5px] flex-1 bg-brand-600" />
+                      <span className="h-[2px] flex-1 bg-brand-600" />
                     </div>
                   )}
 
@@ -396,10 +335,10 @@ export function ScheduleWeekGrid({
                     <div
                       key={`blk-${block.item.session.id}`}
                       style={{
-                        top: `calc(${block.topPercent}% + 3px)`,
-                        height: `calc(${block.heightPercent}% - 6px)`,
-                        left: `calc(${(block.laneIndex / block.laneCount) * 100}% + 5px)`,
-                        width: `calc(${100 / block.laneCount}% - 10px)`,
+                        top: `calc(${block.topPercent}% + 4px)`,
+                        height: `calc(${block.heightPercent}% - 8px)`,
+                        left: `calc(${(block.laneIndex / block.laneCount) * 100}% + 8px)`,
+                        width: `calc(${100 / block.laneCount}% - 16px)`,
                       }}
                       className="absolute z-[2]"
                     >

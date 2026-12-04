@@ -17,6 +17,7 @@ export const mockDashboardDataset: DashboardDataset = {
   syllabusReleased: true,
   student: {
     id: "stu-s04-014",
+    registerNumber: "24S04-014",
     fullName: "Ananya Deshmukh",
     shortName: "Ananya D.",
     initials: "AD",
@@ -52,6 +53,8 @@ export const mockDashboardDataset: DashboardDataset = {
       startDate: "2026-11-09",
       endDate: "2026-12-08",
       syllabusConfirmed: true,
+      targetScorePercent: 80,
+      targetAttendancePercent: 85,
     },
     {
       id: "month-2",
@@ -101,6 +104,14 @@ export const mockDashboardDataset: DashboardDataset = {
       completedDate: "2026-11-10",
       linkedSessionId: "ses-01",
       linkedAssessmentId: "asmt-01",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-01-notes",
+      recordingUrl: "https://drive.google.com/file/d/s04-apt-01-rec",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-01-practice",
+      formulaSummary: [
+        "HCF(a, b) × LCM(a, b) = a × b",
+        "Last digit of a^n cycles every 4 powers (a^(n mod 4))",
+        "Remainder(a × b, m) = (a mod m × b mod m) mod m",
+      ],
     },
     {
       id: "top-apt-02",
@@ -118,6 +129,13 @@ export const mockDashboardDataset: DashboardDataset = {
       completedDate: "2026-11-12",
       linkedSessionId: "ses-02",
       linkedAssessmentId: "asmt-01",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-02-notes",
+      recordingUrl: "https://drive.google.com/file/d/s04-apt-02-rec",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-02-practice",
+      formulaSummary: [
+        "Net % change = a + b + (a × b) / 100",
+        "Weighted average = (w₁x₁ + w₂x₂) / (w₁ + w₂)",
+      ],
     },
     {
       id: "top-apt-03",
@@ -135,6 +153,13 @@ export const mockDashboardDataset: DashboardDataset = {
       completedDate: "2026-11-17",
       linkedSessionId: "ses-03",
       linkedAssessmentId: "asmt-02",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-03-notes",
+      recordingUrl: "https://drive.google.com/file/d/s04-apt-03-rec",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-03-practice",
+      formulaSummary: [
+        "Average speed (equal distances) = 2xy / (x + y)",
+        "Relative speed: u + v (opposite), |u − v| (same direction)",
+      ],
     },
     {
       id: "top-apt-04",
@@ -152,6 +177,13 @@ export const mockDashboardDataset: DashboardDataset = {
       completedDate: "2026-11-19",
       linkedSessionId: "ses-04",
       linkedAssessmentId: "asmt-02",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-04-notes",
+      recordingUrl: "https://drive.google.com/file/d/s04-apt-04-rec",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-04-practice",
+      formulaSummary: [
+        "Total work = LCM of individual days; Rate = Work / Time",
+        "M₁D₁H₁ / W₁ = M₂D₂H₂ / W₂",
+      ],
     },
     {
       id: "top-apt-05",
@@ -169,6 +201,13 @@ export const mockDashboardDataset: DashboardDataset = {
       completedDate: "2026-11-24",
       linkedSessionId: "ses-06",
       linkedAssessmentId: "asmt-03",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-05-notes",
+      recordingUrl: "https://drive.google.com/file/d/s04-apt-05-rec",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-05-practice",
+      formulaSummary: [
+        "nPr = n! / (n − r)! · nCr = n! / (r!(n − r)!)",
+        "Circular arrangements of n distinct items = (n − 1)!",
+      ],
     },
     {
       id: "top-apt-06",
@@ -186,6 +225,13 @@ export const mockDashboardDataset: DashboardDataset = {
       completedDate: "2026-11-26",
       linkedSessionId: "ses-07",
       linkedAssessmentId: "asmt-04",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-06-notes",
+      recordingUrl: "https://drive.google.com/file/d/s04-apt-06-rec",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-06-practice",
+      formulaSummary: [
+        "P(A ∪ B) = P(A) + P(B) − P(A ∩ B)",
+        "P(A | B) = P(A ∩ B) / P(B)",
+      ],
     },
     {
       id: "top-apt-07",
@@ -202,6 +248,12 @@ export const mockDashboardDataset: DashboardDataset = {
       plannedDate: "2026-12-01",
       linkedSessionId: "ses-09",
       linkedAssessmentId: "asmt-05",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-07-notes",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-07-practice",
+      formulaSummary: [
+        "Draw minimal Venn overlap before checking 'possible' conclusions",
+        "Fix one anchor seat first in circular seating constraints",
+      ],
     },
     {
       id: "top-apt-08",
@@ -218,6 +270,8 @@ export const mockDashboardDataset: DashboardDataset = {
       plannedDate: "2026-12-03",
       linkedSessionId: "ses-10",
       linkedAssessmentId: "asmt-05",
+      notesUrl: "https://drive.google.com/file/d/s04-apt-08-notes",
+      practiceUrl: "https://www.hackerrank.com/s04-apt-08-practice",
     },
     {
       id: "top-apt-09",

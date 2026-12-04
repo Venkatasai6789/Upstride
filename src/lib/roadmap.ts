@@ -604,7 +604,11 @@ const LANE_BOTTOM_PADDING = 22;
 export function buildProgrammeMonthlyLayout(
   dataset: DashboardDataset
 ): ProgrammeTimelineLayout {
-  const pxPerDay = 7.5;
+  const pxPerDay = 8.2;
+  const topPadding = 38;
+  const cardHeight = 112;
+  const laneGap = 28;
+  const bottomPadding = 28;
   const asOfDayIso = dataset.asOfDate.slice(0, 10);
   const firstPhaseStart = dataset.phases[0]?.startDate ?? dataset.student.programStartDate;
   const lastPhaseEnd =
@@ -696,8 +700,8 @@ export function buildProgrammeMonthlyLayout(
   const cards: ProgrammeTimelineCard[] = rawCards.map((card, i) => ({
     ...card,
     lane: lanes[i],
-    y: LANE_TOP_PADDING + lanes[i] * (CARD_HEIGHT + LANE_GAP),
-    height: CARD_HEIGHT,
+    y: topPadding + lanes[i] * (cardHeight + laneGap),
+    height: cardHeight,
   }));
 
   const connectors: TimelineConnector[] = [];
@@ -724,10 +728,10 @@ export function buildProgrammeMonthlyLayout(
 
   const todayInWindow = asOfDayIso >= axisStartIso && asOfDayIso <= axisEndIso;
   const trackHeight =
-    LANE_TOP_PADDING +
-    totalLanes * CARD_HEIGHT +
-    (totalLanes - 1) * LANE_GAP +
-    LANE_BOTTOM_PADDING;
+    topPadding +
+    totalLanes * cardHeight +
+    (totalLanes - 1) * laneGap +
+    bottomPadding;
 
   return {
     scale: "monthly",
@@ -1241,4 +1245,518 @@ export function getUpcomingCourseClasses(
         isToday: session.date === asOfDayIso,
       };
     });
+}
+
+
+export const DEFAULT_TARGET_SCORE_PERCENT = 80;
+export const DEFAULT_TARGET_ATTENDANCE_PERCENT = 85;
+
+export type TopicAttendanceOutcome = "attended" | "missed" | null;
+
+/**
+ * Returns whether a topic's primary conducted session was attended or missed.
+ * Future, unrecorded, and cancelled sessions return null.
+ */
+export function getTopicAttendanceOutcome(
+  item: Pick<EnrichedRoadmapTopic, "primarySession">
+): TopicAttendanceOutcome {
+  const status = item.primarySession?.attendanceStatus;
+  if (status === "present" || status === "late") return "attended";
+  if (status === "absent") return "missed";
+  return null;
+}
+
+/**
+ * Computes the normalized percentage score (0-100) for a topic's published result, if any.
+ */
+export function getTopicScorePercent(
+  item: Pick<EnrichedRoadmapTopic, "publishedResult">
+): number | null {
+  const res = item.publishedResult;
+  if (!res || res.maxScore <= 0) return null;
+  return Math.round((res.scoreObtained / res.maxScore) * 100);
+}
+
+/**
+ * Flags topics whose published result falls below the phase's target threshold.
+ */
+export function isTopicLowScore(
+  item: Pick<EnrichedRoadmapTopic, "publishedResult">,
+  thresholdPercent = DEFAULT_TARGET_SCORE_PERCENT
+): boolean {
+  const pct = getTopicScorePercent(item);
+  return pct !== null && pct < thresholdPercent;
+}
+
+export interface CourseScoreTrendPoint {
+  assessmentId: string;
+  label: string;
+  fullTitle: string;
+  publishedAt: string;
+  studentPercent: number;
+  batchAveragePercent: number;
+  scoreObtained: number;
+  maxScore: number;
+}
+
+export interface CourseTopicStandingItem {
+  topic: RoadmapTopic;
+  scorePercent: number | null;
+  attendanceOutcome: TopicAttendanceOutcome;
+  reason: string;
+}
+
+export interface CourseMockTestItem {
+  assessment: AssessmentRecord;
+  result: PublishedAssessmentResult | null;
+  accuracyPercent: number | null;
+}
+
+export interface CourseFormulaGroup {
+  moduleTitle: string;
+  topics: RoadmapTopic[];
+}
+
+export interface CourseTodaysFocusData {
+  todayIso: string;
+  session: TrainingSession | null;
+  topic: RoadmapTopic | null;
+  pendingAssessments: AssessmentRecord[];
+}
+
+export interface CourseMonthEndTargets {
+  targetScorePercent: number | null;
+  currentAvgScorePercent: number | null;
+  targetAttendancePercent: number | null;
+  currentAttendancePercent: number | null;
+}
+
+export interface CourseAnalyticsSummary {
+  todaysFocus: CourseTodaysFocusData;
+  monthEndTargets: CourseMonthEndTargets;
+  scoreTrend: CourseScoreTrendPoint[];
+  strongTopics: CourseTopicStandingItem[];
+  weakTopics: CourseTopicStandingItem[];
+  pendingAssessments: AssessmentRecord[];
+  missedSessions: TrainingSession[];
+  mockTests: CourseMockTestItem[];
+  formulaGroups: CourseFormulaGroup[];
+}
+
+/**
+ * Pure, deterministic analytics computation for an individual Course Roadmap page.
+ * Returns empty arrays and null metrics for unconfirmed phases without fabricating data.
+ */
+export function getCourseAnalytics(
+  dataset: DashboardDataset,
+  phase: ProgrammePhase
+): CourseAnalyticsSummary {
+  const todayIso = dataset.asOfDate.slice(0, 10);
+  const phaseTopics = dataset.topics.filter(
+    (t) => t.phaseId === phase.id && t.published
+  );
+  const phaseSessions = dataset.sessions.filter(
+    (s) =>
+      s.phaseId === phase.id &&
+      s.status !== "cancelled" &&
+      s.attendanceStatus !== "cancelled"
+  );
+  const phaseAssessments = dataset.assessments.filter(
+    (a) => a.phaseId === phase.id
+  );
+  const phaseAssessmentIds = new Set(phaseAssessments.map((a) => a.id));
+  const resultByAssessmentId = new Map(
+    dataset.publishedResults
+      .filter((r) => phaseAssessmentIds.has(r.assessmentId))
+      .map((r) => [r.assessmentId, r])
+  );
+  const topicById = new Map(phaseTopics.map((t) => [t.id, t]));
+
+  // Today's focus: today's session + topic + open/pending quizzes
+  const todaysSession =
+    phaseSessions
+      .filter((s) => s.date === todayIso && s.status !== "completed")
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))[0] ?? null;
+
+  const todaysTopic =
+    (todaysSession?.topicId ? topicById.get(todaysSession.topicId) : undefined) ??
+    phaseTopics.find((t) => t.plannedDate === todayIso) ??
+    null;
+
+  const pendingAssessments = [...phaseAssessments]
+    .filter((a) => a.status === "open" || a.status === "upcoming")
+    .sort((a, b) => {
+      if (a.status === "open" && b.status !== "open") return -1;
+      if (b.status === "open" && a.status !== "open") return 1;
+      return a.deadlineAt.localeCompare(b.deadlineAt);
+    });
+
+  // Attendance & Score Month-End Targets
+  const conductedSessions = phaseSessions.filter(
+    (s) =>
+      s.attendanceStatus === "present" ||
+      s.attendanceStatus === "late" ||
+      s.attendanceStatus === "absent"
+  );
+  const attendedCount = conductedSessions.filter(
+    (s) => s.attendanceStatus === "present" || s.attendanceStatus === "late"
+  ).length;
+  const currentAttendancePercent =
+    conductedSessions.length > 0
+      ? Math.round((attendedCount / conductedSessions.length) * 100)
+      : null;
+
+  const phaseResults = [...resultByAssessmentId.values()].sort((a, b) =>
+    a.publishedAt.localeCompare(b.publishedAt)
+  );
+  const scoreTrend: CourseScoreTrendPoint[] = phaseResults.map((r, index) => ({
+    assessmentId: r.assessmentId,
+    label: `Test ${index + 1}`,
+    fullTitle: r.assessmentTitle,
+    publishedAt: r.publishedAt,
+    studentPercent:
+      r.maxScore > 0 ? Math.round((r.scoreObtained / r.maxScore) * 100) : 0,
+    batchAveragePercent: Math.round(r.batchAveragePercent),
+    scoreObtained: r.scoreObtained,
+    maxScore: r.maxScore,
+  }));
+
+  const currentAvgScorePercent =
+    scoreTrend.length > 0
+      ? Math.round(
+          scoreTrend.reduce((sum, p) => sum + p.studentPercent, 0) /
+            scoreTrend.length
+        )
+      : null;
+
+  const targetScorePercent = phase.syllabusConfirmed
+    ? (phase.targetScorePercent ?? DEFAULT_TARGET_SCORE_PERCENT)
+    : null;
+  const targetAttendancePercent = phase.syllabusConfirmed
+    ? (phase.targetAttendancePercent ?? DEFAULT_TARGET_ATTENDANCE_PERCENT)
+    : null;
+
+  // Strong & Weak Topics (top 3 and bottom 3)
+  const sessionsByTopicId = new Map<string, TrainingSession[]>();
+  for (const s of phaseSessions) {
+    if (s.topicId) {
+      const list = sessionsByTopicId.get(s.topicId) ?? [];
+      list.push(s);
+      sessionsByTopicId.set(s.topicId, list);
+    }
+  }
+
+  const evaluatedTopics: CourseTopicStandingItem[] = [];
+  for (const topic of phaseTopics) {
+    const res = topic.linkedAssessmentId
+      ? resultByAssessmentId.get(topic.linkedAssessmentId)
+      : undefined;
+    const scorePercent =
+      res && res.maxScore > 0
+        ? Math.round((res.scoreObtained / res.maxScore) * 100)
+        : null;
+    const linkedSessions = sessionsByTopicId.get(topic.id) ?? [];
+    const missed = linkedSessions.some((s) => s.attendanceStatus === "absent");
+    const attended = linkedSessions.some(
+      (s) => s.attendanceStatus === "present" || s.attendanceStatus === "late"
+    );
+    const attendanceOutcome: TopicAttendanceOutcome = missed
+      ? "missed"
+      : attended
+        ? "attended"
+        : null;
+
+    if (scorePercent !== null || attendanceOutcome !== null) {
+      const reason =
+        scorePercent !== null
+          ? `${scorePercent}% in quiz${missed ? " · Missed class" : ""}`
+          : missed
+            ? "Missed class"
+            : "Attended";
+      evaluatedTopics.push({
+        topic,
+        scorePercent,
+        attendanceOutcome,
+        reason,
+      });
+    }
+  }
+
+  const scoredOnly = evaluatedTopics
+    .filter((item) => item.scorePercent !== null)
+    .sort((a, b) => (b.scorePercent ?? 0) - (a.scorePercent ?? 0));
+
+  const strongTopics = scoredOnly.slice(0, 3);
+
+  const weakPool = [...evaluatedTopics].sort((a, b) => {
+    const aMissed = a.attendanceOutcome === "missed" ? 0 : 1;
+    const bMissed = b.attendanceOutcome === "missed" ? 0 : 1;
+    if (aMissed !== bMissed && (a.scorePercent ?? 100) >= 80 && (b.scorePercent ?? 100) >= 80) {
+      return aMissed - bMissed;
+    }
+    return (a.scorePercent ?? 101) - (b.scorePercent ?? 101);
+  });
+  const strongIds = new Set(strongTopics.map((s) => s.topic.id));
+  const weakTopics = weakPool
+    .filter(
+      (item) =>
+        item.attendanceOutcome === "missed" ||
+        (item.scorePercent !== null &&
+          (item.scorePercent < (targetScorePercent ?? DEFAULT_TARGET_SCORE_PERCENT) ||
+            !strongIds.has(item.topic.id)))
+    )
+    .slice(0, 3);
+
+  // Missed sessions for catch-up
+  const missedSessions = phaseSessions
+    .filter((s) => s.attendanceStatus === "absent")
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  // Mock tests & timed practice
+  const mockTests: CourseMockTestItem[] = [...phaseAssessments]
+    .sort((a, b) => {
+      if (a.status === "open" && b.status !== "open") return -1;
+      if (b.status === "open" && a.status !== "open") return 1;
+      if (a.status === "upcoming" && b.status !== "upcoming") return -1;
+      if (b.status === "upcoming" && a.status !== "upcoming") return 1;
+      return b.availableAt.localeCompare(a.availableAt);
+    })
+    .map((assessment) => {
+      const result = resultByAssessmentId.get(assessment.id) ?? null;
+      const accuracyPercent =
+        result && result.maxScore > 0
+          ? Math.round((result.scoreObtained / result.maxScore) * 100)
+          : null;
+      return { assessment, result, accuracyPercent };
+    });
+
+  // Formula sheets grouped by module
+  const formulaMap = new Map<string, RoadmapTopic[]>();
+  for (const topic of phaseTopics) {
+    if (
+      (topic.formulaSummary && topic.formulaSummary.length > 0) ||
+      topic.notesUrl
+    ) {
+      const list = formulaMap.get(topic.moduleTitle) ?? [];
+      list.push(topic);
+      formulaMap.set(topic.moduleTitle, list);
+    }
+  }
+  const formulaGroups: CourseFormulaGroup[] = Array.from(
+    formulaMap.entries()
+  ).map(([moduleTitle, topics]) => ({ moduleTitle, topics }));
+
+  return {
+    todaysFocus: {
+      todayIso,
+      session: todaysSession,
+      topic: todaysTopic,
+      pendingAssessments,
+    },
+    monthEndTargets: {
+      targetScorePercent,
+      currentAvgScorePercent,
+      targetAttendancePercent,
+      currentAttendancePercent,
+    },
+    scoreTrend,
+    strongTopics,
+    weakTopics,
+    pendingAssessments,
+    missedSessions,
+    mockTests,
+    formulaGroups,
+  };
+}
+
+
+export type SyllabusSessionStatus =
+  | "covered"
+  | "in_progress"
+  | "upcoming"
+  | "rescheduled"
+  | "cancelled";
+
+export interface SyllabusSessionItem {
+  session: TrainingSession;
+  topic: RoadmapTopic | null;
+  linkedAssessment: AssessmentRecord | null;
+  publishedResult: PublishedAssessmentResult | null;
+  scorePercent: number | null;
+  derivedStatus: SyllabusSessionStatus;
+  isToday: boolean;
+  isBeforeClassEnds: boolean;
+}
+
+export interface SyllabusWeekGroup {
+  weekNumber: number;
+  weekLabel: string;
+  startDateIso: string;
+  endDateIso: string;
+  dateRangeLabel: string;
+  isCurrentWeek: boolean;
+  coveredCount: number;
+  totalCount: number;
+  averageScorePercent: number | null;
+  sessions: SyllabusSessionItem[];
+}
+
+function toLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Groups phase sessions into 7-day weeks starting from `phase.startDate`,
+ * deriving each session's status from `dataset.asOfDate` and session start/end times.
+ */
+export function buildSyllabusWeekGroups(
+  dataset: DashboardDataset,
+  phase: ProgrammePhase
+): SyllabusWeekGroup[] {
+  const todayIso = dataset.asOfDate.slice(0, 10);
+  const nowMs = parseSafeDate(dataset.asOfDate).getTime();
+
+  const phaseSessions = [...dataset.sessions]
+    .filter((s) => s.phaseId === phase.id)
+    .sort((a, b) =>
+      `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`)
+    );
+
+  if (phaseSessions.length === 0) return [];
+
+  const topicById = new Map(dataset.topics.map((t) => [t.id, t]));
+  const topicBySessionId = new Map(
+    dataset.topics
+      .filter((t) => Boolean(t.linkedSessionId))
+      .map((t) => [t.linkedSessionId!, t])
+  );
+  const assessmentById = new Map(dataset.assessments.map((a) => [a.id, a]));
+  const resultByAssessmentId = new Map(
+    dataset.publishedResults.map((r) => [r.assessmentId, r])
+  );
+
+  const phaseStart = parseSafeDate(phase.startDate);
+  const phaseEnd = parseSafeDate(phase.endDate);
+  const totalPhaseDays = Math.max(
+    1,
+    Math.round((phaseEnd.getTime() - phaseStart.getTime()) / MS_PER_DAY) + 1
+  );
+  const totalWeeks = Math.max(1, Math.ceil(totalPhaseDays / 7));
+
+  const buckets = new Map<number, SyllabusSessionItem[]>();
+
+  for (const session of phaseSessions) {
+    const sesDate = parseSafeDate(session.date);
+    const dayOffset = Math.max(
+      0,
+      Math.round((sesDate.getTime() - phaseStart.getTime()) / MS_PER_DAY)
+    );
+    const weekNumber = Math.min(totalWeeks, Math.floor(dayOffset / 7) + 1);
+
+    const topic =
+      (session.topicId ? topicById.get(session.topicId) : undefined) ??
+      topicBySessionId.get(session.id) ??
+      null;
+
+    const linkedAssessment = topic?.linkedAssessmentId
+      ? (assessmentById.get(topic.linkedAssessmentId) ?? null)
+      : null;
+
+    const publishedResult = linkedAssessment
+      ? (resultByAssessmentId.get(linkedAssessment.id) ?? null)
+      : null;
+
+    const scorePercent =
+      publishedResult && publishedResult.maxScore > 0
+        ? Math.round(
+            (publishedResult.scoreObtained / publishedResult.maxScore) * 100
+          )
+        : null;
+
+    const startMs = parseSafeDate(`${session.date}T${session.startTime}:00`).getTime();
+    const endMs = parseSafeDate(`${session.date}T${session.endTime}:00`).getTime();
+
+    let derivedStatus: SyllabusSessionStatus;
+    if (session.status === "cancelled" || session.attendanceStatus === "cancelled") {
+      derivedStatus = "cancelled";
+    } else if (session.status === "rescheduled") {
+      derivedStatus = "rescheduled";
+    } else if (nowMs >= endMs || session.status === "completed") {
+      derivedStatus = "covered";
+    } else if (nowMs >= startMs && nowMs < endMs) {
+      derivedStatus = "in_progress";
+    } else {
+      derivedStatus = "upcoming";
+    }
+
+    const isToday = session.date === todayIso;
+    const isBeforeClassEnds =
+      isToday && nowMs < endMs && derivedStatus !== "cancelled";
+
+    const list = buckets.get(weekNumber) ?? [];
+    list.push({
+      session,
+      topic,
+      linkedAssessment,
+      publishedResult,
+      scorePercent,
+      derivedStatus,
+      isToday,
+      isBeforeClassEnds,
+    });
+    buckets.set(weekNumber, list);
+  }
+
+  const groups: SyllabusWeekGroup[] = [];
+  for (let weekNumber = 1; weekNumber <= totalWeeks; weekNumber++) {
+    const sessions = buckets.get(weekNumber);
+    if (!sessions || sessions.length === 0) continue;
+
+    const weekStart = new Date(
+      phaseStart.getTime() + (weekNumber - 1) * 7 * MS_PER_DAY
+    );
+    const rawWeekEnd = new Date(weekStart.getTime() + 6 * MS_PER_DAY);
+    const weekEnd = rawWeekEnd > phaseEnd ? phaseEnd : rawWeekEnd;
+
+    const startDateIso = toLocalIsoDate(weekStart);
+    const endDateIso = toLocalIsoDate(weekEnd);
+    const isCurrentWeek = todayIso >= startDateIso && todayIso <= endDateIso;
+
+    const nonCancelled = sessions.filter((s) => s.derivedStatus !== "cancelled");
+    const coveredCount = nonCancelled.filter(
+      (s) => s.derivedStatus === "covered"
+    ).length;
+
+    const uniqueScores = new Map<string, number>();
+    for (const item of sessions) {
+      if (item.publishedResult && item.scorePercent !== null) {
+        uniqueScores.set(item.publishedResult.assessmentId, item.scorePercent);
+      }
+    }
+    const scoreValues = Array.from(uniqueScores.values());
+    const averageScorePercent =
+      scoreValues.length > 0
+        ? Math.round(
+            scoreValues.reduce((sum, v) => sum + v, 0) / scoreValues.length
+          )
+        : null;
+
+    groups.push({
+      weekNumber,
+      weekLabel: `Week ${weekNumber}`,
+      startDateIso,
+      endDateIso,
+      dateRangeLabel: `${formatShortDate(startDateIso)} – ${formatShortDate(endDateIso)}`,
+      isCurrentWeek,
+      coveredCount,
+      totalCount: nonCancelled.length,
+      averageScorePercent,
+      sessions,
+    });
+  }
+
+  return groups;
 }

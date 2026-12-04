@@ -1,103 +1,31 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
-import { Button } from "@/components/ui/button";
-import {
-  buildProgrammeMonthlyLayout,
-  buildProgrammeWeeklyLayout,
-  type RoadmapScale,
-} from "@/lib/roadmap";
+import { buildProgrammeMonthlyLayout } from "@/lib/roadmap";
 import { cn } from "@/lib/utils";
 import type { DashboardDataset } from "@/types/dashboard";
-import { TimelineMilestoneRail } from "./TimelineMilestoneRail";
 
 export interface ProgrammeTimelineCanvasProps {
   dataset: DashboardDataset;
-  scale: RoadmapScale;
-  onScaleChange: (scale: RoadmapScale) => void;
-  zoomDirection: "in" | "out" | null;
   className?: string;
 }
 
-const SCALE_OPTIONS = [
-  { value: "monthly", label: "Monthly" },
-  { value: "weekly", label: "Weekly" },
-] as const;
-
-function getConnectorStroke(tone: "completed" | "active" | "upcoming"): string {
-  if (tone === "completed") return "var(--color-success-viz)";
-  if (tone === "active") return "var(--color-brand-300)";
-  return "var(--color-border-strong)";
-}
+const SCALE_OPTIONS = [{ value: "monthly", label: "Monthly" }] as const;
 
 /**
  * Full 4-Month Programme Roadmap Canvas (`/roadmap`).
- * Renders Nova's horizontal time-scaled axis, date-aligned milestone flags,
- * Today hairline, staggered course/module span cards, and orthogonal SVG
- * connectors with GPU-composited Monthly <-> Weekly zoom choreography.
+ * Renders the monthly time-scaled axis, Today hairline, and staggered
+ * course span cards across the four-month placement programme.
  */
 export function ProgrammeTimelineCanvas({
   dataset,
-  scale,
-  onScaleChange,
-  zoomDirection,
   className,
 }: ProgrammeTimelineCanvasProps) {
-  const viewportRef = useRef<HTMLDivElement>(null);
-
   const layout = useMemo(
-    () =>
-      scale === "monthly"
-        ? buildProgrammeMonthlyLayout(dataset)
-        : buildProgrammeWeeklyLayout(dataset),
-    [dataset, scale]
+    () => buildProgrammeMonthlyLayout(dataset),
+    [dataset]
   );
-
-  // When zooming into Weekly scale, position Today comfortably inside the viewport
-  useEffect(() => {
-    const el = viewportRef.current;
-    if (!el) return;
-    if (scale === "weekly" && layout.todayX !== null) {
-      const targetLeft = Math.max(0, layout.todayX - Math.round(el.clientWidth * 0.45));
-      el.scrollTo({ left: targetLeft, behavior: "auto" });
-    } else if (scale === "monthly") {
-      el.scrollTo({ left: 0, behavior: "auto" });
-    }
-  }, [scale, layout.todayX]);
-
-  function handleStepScroll(direction: -1 | 1) {
-    const el = viewportRef.current;
-    if (!el) return;
-    const step = scale === "weekly" ? 448 : 280;
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    el.scrollBy({
-      left: direction * step,
-      behavior: prefersReduced ? "auto" : "smooth",
-    });
-  }
-
-  function handleJumpToday() {
-    const el = viewportRef.current;
-    if (!el || layout.todayX === null) return;
-    const targetLeft = Math.max(0, layout.todayX - Math.round(el.clientWidth * 0.4));
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    el.scrollTo({
-      left: targetLeft,
-      behavior: prefersReduced ? "auto" : "smooth",
-    });
-  }
-
-  const zoomClass =
-    zoomDirection === "in"
-      ? "animate-s04-zoom-in"
-      : zoomDirection === "out"
-        ? "animate-s04-zoom-out"
-        : "";
 
   return (
     <section
@@ -108,103 +36,57 @@ export function ProgrammeTimelineCanvas({
         className
       )}
     >
-      {/* Control strip: steppers sit with the scale switch; months live on the axis */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            role="group"
-            aria-label="Scroll timeline horizontally"
-            className="inline-flex items-center gap-1"
-          >
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              aria-label="Scroll timeline earlier"
-              onClick={() => handleStepScroll(-1)}
-              className="size-9 rounded-[8px] border-border bg-surface text-text-secondary hover:bg-surface-subtle hover:text-ink sm:size-8"
-            >
-              <ChevronLeft className="size-4" strokeWidth={1.9} />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              aria-label="Scroll timeline later"
-              onClick={() => handleStepScroll(1)}
-              className="size-9 rounded-[8px] border-border bg-surface text-text-secondary hover:bg-surface-subtle hover:text-ink sm:size-8"
-            >
-              <ChevronRight className="size-4" strokeWidth={1.9} />
-            </Button>
-          </div>
-
-          {layout.todayX !== null && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleJumpToday}
-              className="h-9 rounded-[8px] border-border bg-surface px-3 text-xs font-medium text-ink hover:border-brand-200 hover:bg-brand-050 hover:text-brand-700 sm:h-8"
-            >
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-ink"
-              />
-              <span>Today</span>
-            </Button>
-          )}
-
-          <div className="min-w-0 pl-1">
-            <h2 id="programme-roadmap-heading" className="sr-only">
-              Four-month course roadmap
-            </h2>
-            <p className="truncate text-[13px] leading-5 font-semibold tracking-[-0.01em] text-ink tabular-nums">
-              {scale === "monthly" ? "Nov 2026 – Mar 2027" : "Weeks 1–18"}
-            </p>
-            <p className="hidden truncate text-[12px] leading-4 text-text-supporting sm:block">
-              {scale === "monthly"
-                ? "4 phases"
-                : "Aptitude modules and upcoming programming phases"}
-            </p>
-          </div>
+      {/* Control strip: dates on left, Monthly view indicator on right */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface px-5 py-3.5 sm:px-6">
+        <div className="min-w-0">
+          <h2 id="programme-roadmap-heading" className="sr-only">
+            Four-month course roadmap
+          </h2>
+          <p className="truncate text-[14px] leading-5 font-semibold tracking-[-0.01em] text-ink tabular-nums">
+            Nov 2026 – Mar 2027
+          </p>
+          <p className="hidden truncate text-xs leading-4 text-text-supporting sm:block">
+            4 phases
+          </p>
         </div>
 
         <SegmentedControl
-          value={scale}
-          onValueChange={onScaleChange}
+          value="monthly"
+          onValueChange={() => {}}
           options={SCALE_OPTIONS}
           ariaLabel="Roadmap time scale"
           size="sm"
         />
       </div>
 
-      {/* Screen-reader live announcement on scale zoom */}
+      {/* Screen-reader live announcement */}
       <p className="sr-only" aria-live="polite">
-        Showing {scale === "monthly" ? "Monthly four-month overview" : "Weekly module and phase breakdown"}
+        Showing Monthly four-month overview
       </p>
 
       {/* Scrollable Horizontal Timeline Canvas */}
-      <div
-        ref={viewportRef}
-        className="s04-timeline-scroll relative w-full min-w-0 overflow-x-auto bg-surface-subtle"
-      >
+      <div className="s04-timeline-scroll relative w-full min-w-0 overflow-x-auto bg-surface-subtle">
         <div
-          key={`programme-canvas-${scale}`}
+          key="programme-canvas-monthly"
           style={{ width: `${layout.canvasWidth}px` }}
-          className={cn("relative min-w-full", zoomClass)}
+          className="relative min-w-full"
         >
           {/* Horizontal Month / Week Column Header Strip */}
           <div
             style={{ width: `${layout.canvasWidth}px` }}
             className="relative h-[46px] border-b border-border-subtle bg-surface"
           >
-            {layout.axisColumns.map((col) => (
+            {layout.axisColumns.map((col, idx) => (
               <div
                 key={col.id}
                 style={{ left: `${col.x}px`, width: `${col.width}px` }}
                 className={cn(
-                  "absolute inset-y-0 flex flex-col justify-center border-r border-border-subtle px-3.5",
-                  col.isCurrent && "bg-brand-050/45"
+                  "absolute inset-y-0 flex flex-col justify-center border-r border-border px-3.5",
+                  col.isCurrent
+                    ? "bg-brand-050/75"
+                    : idx % 2 === 1
+                      ? "bg-surface-subtle"
+                      : "bg-surface"
                 )}
               >
                 <span
@@ -226,14 +108,7 @@ export function ProgrammeTimelineCanvas({
             ))}
           </div>
 
-          {/* Date-Aligned Milestone Flag Rail */}
-          <TimelineMilestoneRail
-            flags={layout.flags}
-            canvasWidth={layout.canvasWidth}
-            todayX={layout.todayX}
-          />
-
-          {/* Main Swim-Lane Body + Vertical Gridlines + Today Hairline + SVG Connectors + Course Cards */}
+          {/* Main Swim-Lane Body + Vertical Gridlines + Today Hairline + Course Cards */}
           <div
             style={{
               width: `${layout.canvasWidth}px`,
@@ -242,14 +117,18 @@ export function ProgrammeTimelineCanvas({
             className="relative"
           >
             {/* Background Vertical Column Gridlines */}
-            {layout.axisColumns.map((col) => (
+            {layout.axisColumns.map((col, idx) => (
               <div
                 key={`grid-${col.id}`}
                 aria-hidden="true"
                 style={{ left: `${col.x}px`, width: `${col.width}px` }}
                 className={cn(
-                  "pointer-events-none absolute inset-y-0 border-r border-border-subtle/90",
-                  col.isCurrent && "bg-brand-050/25"
+                  "pointer-events-none absolute inset-y-0 border-r border-border/80",
+                  col.isCurrent
+                    ? "bg-brand-050/45"
+                    : idx % 2 === 1
+                      ? "bg-surface-muted/60"
+                      : "bg-surface"
                 )}
               />
             ))}
@@ -268,41 +147,9 @@ export function ProgrammeTimelineCanvas({
               </div>
             )}
 
-            {/* Aligned Orthogonal SVG Connector Overlay */}
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              width={layout.canvasWidth}
-              height={layout.trackHeight}
-              viewBox={`0 0 ${layout.canvasWidth} ${layout.trackHeight}`}
-              className="pointer-events-none absolute inset-0 z-[1] overflow-visible"
-            >
-              {layout.connectors.map((conn) => {
-                const stroke = getConnectorStroke(conn.tone);
-                return (
-                  <g key={conn.id}>
-                    <path
-                      d={conn.path}
-                      fill="none"
-                      stroke={stroke}
-                      strokeWidth={1.6}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeDasharray={conn.dashed ? "4 4" : undefined}
-                    />
-                    <polygon points={conn.arrowPoints} fill={stroke} />
-                  </g>
-                );
-              })}
-            </svg>
-
-            {/* Interactive Course & Module Span Cards */}
+            {/* Interactive Course Span Cards */}
             <ol
-              aria-label={
-                scale === "monthly"
-                  ? "Four-month training courses"
-                  : "Weekly modules and training phases"
-              }
+              aria-label="Four-month training courses"
               className="relative z-[3] m-0 list-none p-0"
             >
               {layout.cards.map((card) => {
@@ -332,7 +179,7 @@ export function ProgrammeTimelineCanvas({
                       to={card.href}
                       aria-label={`${card.title}, ${card.dateRangeLabel}, ${statusLabel}${card.progressPercent !== null ? `, ${card.progressPercent}% complete` : ""}. Open course roadmap.`}
                       className={cn(
-                        "s04-timeline-card group flex h-full w-full flex-col justify-between gap-1.5 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+                        "s04-timeline-card group flex h-full w-full flex-col justify-between gap-2 p-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
                         isActive && "border-brand-300/90",
                         isPending && "border-dashed border-border-strong"
                       )}

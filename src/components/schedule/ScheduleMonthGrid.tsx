@@ -1,7 +1,7 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { MapPin, Video } from "lucide-react";
 import { ScheduleStatusPill } from "@/components/schedule/ScheduleStatusPill";
-import { formatDate, formatTime12h, formatTimeRange } from "@/lib/formatters";
+import { formatDate, formatTimeRange } from "@/lib/formatters";
 import type {
   EnrichedScheduleSession,
   MonthCalendarCell,
@@ -24,33 +24,6 @@ const WEEKDAY_HEADER_LABELS = [
   "SAT",
   "SUN",
 ] as const;
-
-function MonthCellHatch() {
-  const patternId = useId();
-  return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      className="pointer-events-none absolute inset-0 h-full w-full"
-    >
-      <defs>
-        <pattern
-          id={patternId}
-          width="10"
-          height="10"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M-1,1 L1,-1 M-1,11 L11,-1 M9,11 L11,9"
-            stroke="#E7EAF0"
-            strokeWidth="1"
-          />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill={`url(#${patternId})`} />
-    </svg>
-  );
-}
 
 /**
  * Full 7-Column Month Calendar View:
@@ -90,47 +63,38 @@ export function ScheduleMonthGrid({
       </div>
 
       {/* Desktop & Tablet (>= 640px) 7-Column Calendar Matrix */}
-      <div className="hidden divide-y divide-border-subtle sm:block">
+      <div className="hidden divide-y divide-border sm:block">
         {layout.weeks.map((weekRow, rowIdx) => (
           <div
             key={`m-row-${rowIdx}`}
-            className="grid grid-cols-7 divide-x divide-border-subtle"
+            className="grid grid-cols-7 divide-x divide-border"
           >
             {weekRow.map((cell) => (
               <div
                 key={cell.isoDate}
                 className={cn(
-                  "relative flex min-h-[124px] min-w-0 flex-col p-2",
-                  cell.isUnscheduledDay && "bg-[#FAFBFD]",
-                  !cell.isCurrentMonth && !cell.isUnscheduledDay && "bg-surface-subtle/40",
-                  cell.isToday && "bg-brand-050/35"
+                  "relative flex min-h-[150px] min-w-0 flex-col gap-1.5 p-2.5",
+                  !cell.isCurrentMonth ? "bg-[#fafbfe]" : "bg-surface"
                 )}
               >
-                {cell.isUnscheduledDay && <MonthCellHatch />}
-
                 {/* Day Number Header */}
-                <div className="relative z-[1] mb-1.5 flex items-center justify-between gap-1">
+                <div className="flex items-center justify-between gap-1">
                   <span
                     className={cn(
-                      "inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums",
+                      "inline-flex size-[26px] items-center justify-center rounded-full text-[13px] font-semibold tabular-nums",
                       cell.isToday
-                        ? "bg-brand-600 font-bold text-white"
+                        ? "bg-brand-600 text-white"
                         : cell.isCurrentMonth
-                          ? "font-semibold text-ink"
-                          : "font-medium text-text-supporting/75"
+                          ? "text-ink"
+                          : "text-[#b5b9c8]"
                     )}
                   >
                     {cell.dayNumber}
                   </span>
-                  {cell.isToday && (
-                    <span className="text-[10px] font-semibold text-brand-700">
-                      Today
-                    </span>
-                  )}
                 </div>
 
                 {/* Day Sessions */}
-                <div className="relative z-[1] flex min-w-0 flex-col gap-1.5">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   {cell.sessions.map((item) => {
                     const isOnline = item.session.deliveryMode === "online";
                     const isSelected = selectedSessionId === item.session.id;
@@ -141,58 +105,35 @@ export function ScheduleMonthGrid({
                         type="button"
                         onClick={() => onSelectSession(item)}
                         className={cn(
-                          "flex w-full min-w-0 flex-col gap-0.5 rounded-[7px] border px-2 py-1.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600",
+                          "flex w-full min-w-0 flex-col gap-0.5 rounded-[8px] border px-2 py-1.5 text-left text-[12px] leading-[1.3] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600",
                           item.isCancelled
-                            ? "border-[#E2E5EC] bg-[#F4F5F8] text-text-secondary hover:bg-[#ECEFF4]"
+                            ? "border-[#E2E5EC] bg-[#F4F5F8] text-text-secondary"
                             : isOnline
-                              ? "border-[#D3E3FA] bg-[#EEF5FE] hover:border-[#A9C7F5] hover:bg-[#E7F0FD]"
-                              : "border-[#F3DFBE] bg-[#FDF6EC] hover:border-[#E5C48F] hover:bg-[#FCF0DF]",
+                              ? "border-[#cfdcf6] bg-[#f0f5ff] text-[#2b4a8a] hover:bg-[#e7effe]"
+                              : "border-[#f0dfb6] bg-[#fff8ea] text-[#8a5a12] hover:bg-[#fcf1da]",
                           isSelected && "ring-2 ring-brand-600"
                         )}
                       >
-                        <div className="flex items-center justify-between gap-1 text-[10.5px] text-text-secondary tabular-nums">
-                          <span className="font-medium">
-                            {formatTime12h(item.session.startTime)}
-                          </span>
-                          {item.isCancelled && (
-                            <span className="font-medium text-text-supporting">
-                              Cancelled
-                            </span>
+                        <span className="tabular-nums">
+                          {formatTimeRange(
+                            item.session.startTime,
+                            item.session.endTime
                           )}
-                          {item.session.status === "rescheduled" && (
-                            <span className="font-medium text-warning">
-                              Moved
-                            </span>
-                          )}
-                        </div>
-                        <p
+                        </span>
+                        <b
                           className={cn(
-                            "line-clamp-2 text-[11.5px] leading-[15px] font-semibold text-ink",
+                            "line-clamp-2 font-bold text-ink",
                             item.isCancelled && "line-through text-text-secondary"
                           )}
                         >
                           {item.session.title}
-                        </p>
-                        <p className="truncate text-[10.5px] text-text-secondary">
-                          {item.session.trainerName}
-                        </p>
-                        <div
-                          className={cn(
-                            "mt-0.5 flex items-center gap-1 text-[10.5px] font-medium",
-                            item.isCancelled
-                              ? "text-text-supporting"
-                              : isOnline
-                                ? "text-[#1D62A8]"
-                                : "text-[#965E06]"
-                          )}
-                        >
-                          {isOnline ? (
-                            <Video className="size-2.5 shrink-0" strokeWidth={2} />
-                          ) : (
-                            <MapPin className="size-2.5 shrink-0" strokeWidth={2} />
-                          )}
-                          <span className="truncate">{item.platformTag}</span>
-                        </div>
+                        </b>
+                        <span className="truncate text-[11px]">
+                          {item.session.trainerName} ·{" "}
+                          {isOnline
+                            ? (item.session.meetingPlatform ?? "Google Meet")
+                            : (item.session.venue ?? "Offline venue")}
+                        </span>
                       </button>
                     );
                   })}
@@ -222,12 +163,10 @@ export function ScheduleMonthGrid({
                     aria-label={`${formatDate(cell.isoDate)}, ${cell.sessions.length} sessions`}
                     className={cn(
                       "relative flex min-h-[52px] flex-col items-center justify-between overflow-hidden p-1.5 transition-colors",
-                      cell.isUnscheduledDay && "bg-[#FAFBFD]",
                       !cell.isCurrentMonth && "opacity-60",
                       isSelectedDay && "ring-2 ring-inset ring-brand-600"
                     )}
                   >
-                    {cell.isUnscheduledDay && <MonthCellHatch />}
                     <span
                       className={cn(
                         "relative z-[1] flex size-6 items-center justify-center rounded-full text-xs tabular-nums",
