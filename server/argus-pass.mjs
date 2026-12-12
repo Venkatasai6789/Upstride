@@ -10,6 +10,7 @@ import { addCookie, isHttps, readCookie } from "./auth.mjs";
 const PHONE_COOKIE = "upstride_phone";
 const ONE_YEAR_S = 365 * 24 * 3600;
 const PASS_LIFE_S = 5 * 60;
+const STUDENT_DOMAIN = "@klu.ac.in";
 
 function b64url(buf) {
   return Buffer.from(buf)
@@ -31,14 +32,29 @@ export function phoneId(req, res) {
 }
 
 /**
+ * Register number for the pass: students sign in as registernumber@klu.ac.in, Argus knows them by the register
+ * number alone, so "9924051005@klu.ac.in" → "9924051005". A plain register number is kept as it is.
+ * Returns null for any other email domain.
+ */
+export function registerNumber(user) {
+  const text = String(user || "").trim();
+  const at = text.lastIndexOf("@");
+  if (at < 0) return text.toUpperCase() || null;
+  if (text.slice(at).toLowerCase() !== STUDENT_DOMAIN) return null;
+  return text.slice(0, at).trim().toUpperCase() || null;
+}
+
+/**
  * @param {string} secret   shared secret (UPSTRIDE_SECRET)
- * @param {string} reg      register number of the signed-in student (from the session, NOT the request)
+ * @param {string} reg      signed-in student (register number or registernumber@klu.ac.in; from the session, NOT the request)
  * @param {string} device   phone id from phoneId(req, res)
  * @param {{event?: number, session?: number}} [opts]  Argus event id and 0-based session, if known
  */
 export function makeArgusPass(secret, reg, device, opts = {}) {
+  const number = registerNumber(reg);
+  if (!number) throw new Error("Only @klu.ac.in accounts can get an Argus pass.");
   const payload = {
-    reg: String(reg).trim().toUpperCase(),
+    reg: number,
     device: String(device),
     exp: Math.floor(Date.now() / 1000) + PASS_LIFE_S,
     nonce: b64url(crypto.randomBytes(16)),
@@ -59,6 +75,9 @@ export function sendArgusPass(req, res, env, reg) {
     return sendJson(res, 503, {
       detail: "Attendance check-in is not set up on Upstride yet (UPSTRIDE_SECRET is missing).",
     });
+  }
+  if (!registerNumber(reg)) {
+    return sendJson(res, 403, { detail: "Sign in with your @klu.ac.in account to give attendance." });
   }
   const device = phoneId(req, res);
   return sendJson(res, 200, { pass: makeArgusPass(secret, reg, device) });

@@ -359,7 +359,7 @@ export async function runArgusCheckin({
   }
 
   // 3. Argus checks the photos (same face as registered, really live) and marks attendance.
-  //    Checks run one at a time, so in a crowd the student waits in line and this asks again every 2 s.
+  //    Argus runs a few checks at once (4 by default), so in a crowd the student waits in line and this asks again every 2 s.
   //    Re-sending the same photos is safe: Argus gives back the same place in line.
   onChecking();
   say("Checking…");
