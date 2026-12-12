@@ -8,3 +8,8 @@ dist
 dist-ssr
 *.local
 .DS_Store
+
+# Server secrets (UPSTRIDE_SECRET) — never commit
+.env
+.env.*
+!.env.example

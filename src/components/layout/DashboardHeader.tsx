@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
   BookOpen,
   CalendarDays,
-  Camera,
   CheckCheck,
-  CheckCircle2,
   ChevronDown,
   ClipboardCheck,
   ClipboardList,
@@ -16,12 +14,12 @@ import {
   Lock,
   LogOut,
   Menu,
-  ScanFace,
   Search,
   Settings,
   User,
   X,
 } from "lucide-react";
+import { GiveAttendanceDialog } from "@/components/attendance/GiveAttendanceDialog";
 import { StatusBadge, type StatusTone } from "@/components/shared/StatusBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -143,63 +141,6 @@ export function DashboardHeader({
   const [emailAlertsEnabled, setEmailAlertsEnabled] = useState(true);
   const [sessionRemindersEnabled, setSessionRemindersEnabled] = useState(true);
   const [signOutFeedback, setSignOutFeedback] = useState(false);
-  const [faceScanStep, setFaceScanStep] = useState<
-    "idle" | "scanning" | "verified"
-  >("idle");
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-
-  const stopCameraStream = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeModal !== "attendance") {
-      stopCameraStream();
-    }
-    return () => {
-      stopCameraStream();
-    };
-  }, [activeModal, stopCameraStream]);
-
-  async function handleStartFaceScan() {
-    setCameraError(null);
-    setFaceScanStep("scanning");
-
-    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-          audio: false,
-        });
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      } catch {
-        setCameraError(
-          "Camera preview unavailable — you can still complete verification below."
-        );
-      }
-    } else {
-      setCameraError(
-        "Camera preview unavailable — you can still complete verification below."
-      );
-    }
-  }
-
-  function handleVerifyFace() {
-    stopCameraStream();
-    setFaceScanStep("verified");
-  }
-
   const searchResults = useMemo(
     () => searchPortal(query),
     [query, searchPortal]
@@ -603,11 +544,7 @@ export function DashboardHeader({
                     <span>My Profile</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    onSelect={() => {
-                      setCameraError(null);
-                      setFaceScanStep("idle");
-                      setActiveModal("attendance");
-                    }}
+                    onSelect={() => setActiveModal("attendance")}
                     className="cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px]"
                   >
                     <ClipboardCheck className="size-4 text-icon" strokeWidth={1.8} />
@@ -866,155 +803,15 @@ export function DashboardHeader({
         </DialogContent>
       </Dialog>
 
-      {/* Give Attendance Dialog (Face Recognition System) */}
-      <Dialog
+      {/* Give Attendance Dialog: face + liveness check-in through Argus */}
+      <GiveAttendanceDialog
         open={activeModal === "attendance"}
         onOpenChange={(open) => {
-          if (!open) {
-            stopCameraStream();
-            setActiveModal(null);
-          }
+          if (!open) setActiveModal(null);
         }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Give Attendance</DialogTitle>
-            <DialogDescription>
-              Face recognition check-in for {formatDate(asOfDate)} · Section{" "}
-              {student.section}.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex flex-col gap-4">
-            {/* Student Details with Register Number */}
-            <div className="flex items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-subtle p-3.5">
-              <div className="flex min-w-0 items-center gap-3">
-                <Avatar className="size-10 shrink-0 border border-brand-200">
-                  {student.avatarUrl && (
-                    <AvatarImage src={student.avatarUrl} alt={student.fullName} />
-                  )}
-                  <AvatarFallback className="bg-brand-100 text-xs font-semibold text-brand-700">
-                    {student.initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {student.fullName}
-                  </p>
-                  <p className="truncate text-xs text-text-supporting">
-                    {student.batchLabel}
-                  </p>
-                </div>
-              </div>
-              <div className="shrink-0 text-right tabular-nums">
-                <p className="text-[11px] font-medium text-text-supporting">
-                  Register no.
-                </p>
-                <p className="text-xs font-semibold text-ink">
-                  {student.registerNumber ?? student.id}
-                </p>
-              </div>
-            </div>
-
-            {/* Face Recognition Scanner Area */}
-            {faceScanStep === "verified" ? (
-              <div className="flex flex-col items-center gap-2 rounded-[14px] border border-success-border bg-success-bg px-5 py-6 text-center">
-                <span className="flex size-12 items-center justify-center rounded-full bg-surface text-success">
-                  <CheckCircle2 className="size-6" strokeWidth={2} />
-                </span>
-                <p className="text-sm font-semibold text-success">
-                  Face verified · Attendance marked
-                </p>
-                <p className="text-xs text-text-secondary tabular-nums">
-                  {student.fullName} ({student.registerNumber ?? student.id}) ·{" "}
-                  {formatDate(asOfDate)}
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-border-strong bg-surface-subtle px-5 py-6 text-center">
-                {faceScanStep === "scanning" && !cameraError ? (
-                  <div className="relative flex size-36 items-center justify-center overflow-hidden rounded-full border-2 border-brand-600 bg-ink/5">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="size-full scale-x-[-1] object-cover"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-1 rounded-full border-2 border-dashed border-brand-500/80"
-                    />
-                  </div>
-                ) : (
-                  <div
-                    className={
-                      faceScanStep === "scanning"
-                        ? "flex size-24 items-center justify-center rounded-full border-2 border-brand-600 bg-brand-050 text-brand-700"
-                        : "flex size-24 items-center justify-center rounded-full border border-border bg-surface text-brand-600"
-                    }
-                  >
-                    <ScanFace className="size-10" strokeWidth={1.6} />
-                  </div>
-                )}
-
-                <div className="max-w-xs">
-                  <p className="text-[13.5px] font-semibold text-ink">
-                    {faceScanStep === "scanning"
-                      ? "Align your face in the frame"
-                      : "Face recognition check-in"}
-                  </p>
-                  <p className="mt-1 text-xs leading-[18px] text-text-supporting">
-                    {cameraError
-                      ? cameraError
-                      : faceScanStep === "scanning"
-                        ? "Hold still while we match your face profile against your registered student ID."
-                        : "Start your camera to verify your identity and mark attendance for today's session."}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter className="gap-2">
-            {faceScanStep === "verified" ? (
-              <Button type="button" onClick={() => setActiveModal(null)}>
-                Done
-              </Button>
-            ) : faceScanStep === "scanning" ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    stopCameraStream();
-                    setFaceScanStep("idle");
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button type="button" onClick={handleVerifyFace}>
-                  Verify &amp; Mark Attendance
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setActiveModal(null)}
-                >
-                  Close
-                </Button>
-                <Button type="button" onClick={handleStartFaceScan}>
-                  <Camera className="size-4" strokeWidth={1.8} aria-hidden="true" />
-                  <span>Start Face Scan</span>
-                </Button>
-              </>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        student={student}
+        asOfDate={asOfDate}
+      />
 
       {/* Sign Out Dialog */}
       <Dialog
