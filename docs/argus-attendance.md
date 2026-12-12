@@ -6,8 +6,19 @@ when Argus says so. Full Argus protocol: `face-attendance/docs/upstride/README.m
 
 ```
 Sign in (/login) → session cookie → Give Attendance → POST /api/argus-pass (pass for the signed-in student)
-  → Argus /api/upstride/start → camera steps → /finish (photos) → /result/<job> (queue)
+  → phone location → Argus /api/upstride/start (venue check) → camera steps → /finish (photos) → /result/<job>
 ```
+
+## Venue location check
+
+Argus refuses check-ins from phones outside the event's venue (set by the admin in Argus: **Venue location →
+Set venue here**, radius 50 m by default). Upstride's part is only to read the phone's location
+(`readLocation()` in `src/lib/argus-checkin.ts`: best reading within ~8 s, high accuracy) and send it to
+Argus; Argus decides. Students see "Checking you're at the venue…", then either the camera steps or a reason
+("You are about 340 m from the venue", "Location access is blocked", "Your location is too imprecise").
+
+Location comes from the student's device: fake-GPS apps and developer tools can report any position, and a web
+page can't detect that. It stops casual check-ins from outside the venue.
 
 ## Files
 
@@ -93,5 +104,6 @@ photo. Open the Upstride address → sign in → Give Attendance → Start Face 
 - Marked: Argus shows the student as **Upstride+Face**.
 - Second student on the same browser: "This phone has already checked in another student…".
 - Window closed: "Attendance closed at …".
+- Venue set and phone far away: "You are about N m from the venue…". Location blocked: "Location access is blocked…".
 - `VITE_ARGUS_URL` empty: the dialog says check-in is not connected and the button is disabled.
 - Signed out: every page redirects to `/login`; `/api/argus-pass` answers 401.

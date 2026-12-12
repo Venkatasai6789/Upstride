@@ -33,6 +33,7 @@ const ARGUS_URL = (import.meta.env.VITE_ARGUS_URL ?? "").trim();
 type Phase =
   | { kind: "idle" }
   | { kind: "starting" }
+  | { kind: "locating" }
   | { kind: "camera"; prompt: string }
   | { kind: "queued"; position: number; wait: number }
   | { kind: "checking" }
@@ -106,6 +107,7 @@ export function GiveAttendanceDialog({
         onPrompt: (prompt) => {
           if (onCamera && prompt) setPhase({ kind: "camera", prompt });
         },
+        onLocating: () => setPhase({ kind: "locating" }),
         onQueue: (position, wait) => setPhase({ kind: "queued", position, wait }),
         onChecking: () => {
           onCamera = false;
@@ -134,10 +136,13 @@ export function GiveAttendanceDialog({
   const connected = ARGUS_URL.length > 0;
   const running =
     phase.kind === "starting" ||
+    phase.kind === "locating" ||
     phase.kind === "camera" ||
     phase.kind === "queued" ||
     phase.kind === "checking";
-  const showVideo = phase.kind === "starting" || phase.kind === "camera";
+  // The video stays mounted from the start so the camera can attach to it as soon as Argus answers.
+  const showVideo =
+    phase.kind === "starting" || phase.kind === "locating" || phase.kind === "camera";
   const registerLabel = student.registerNumber ?? student.id;
 
   return (
@@ -208,7 +213,7 @@ export function GiveAttendanceDialog({
                     muted
                     className="size-full scale-x-[-1] object-cover"
                   />
-                  {phase.kind === "starting" && (
+                  {(phase.kind === "starting" || phase.kind === "locating") && (
                     <Loader2
                       className="absolute size-6 animate-spin text-brand-600 motion-reduce:animate-none"
                       strokeWidth={1.8}
@@ -245,6 +250,8 @@ export function GiveAttendanceDialog({
                     ? phase.prompt
                     : phase.kind === "starting"
                       ? "Preparing check-in…"
+                      : phase.kind === "locating"
+                        ? "Checking you're at the venue…"
                       : phase.kind === "queued"
                         ? phase.position > 1
                           ? `You are number ${phase.position} in line`
@@ -254,14 +261,16 @@ export function GiveAttendanceDialog({
                           : "Face check-in"}
                 </p>
                 <p className="mt-1 text-xs leading-[18px] text-text-supporting tabular-nums">
-                  {phase.kind === "camera" || phase.kind === "starting"
+                  {phase.kind === "locating"
+                    ? "Reading your location. Allow location access if your browser asks."
+                    : phase.kind === "camera" || phase.kind === "starting"
                     ? "Follow the prompts. Keep your face inside the circle."
                     : phase.kind === "queued"
                       ? `About ${phase.wait} s. Keep this window open until your result appears.`
                       : phase.kind === "checking"
                         ? "Matching your photos with your registered face. Keep this window open."
                         : connected
-                          ? "You'll be asked to look at the camera, turn your head and close your eyes. Attendance opens only during the session's window."
+                          ? "You'll be asked for your location, then to look at the camera, turn your head and close your eyes. Attendance works only at the venue during the session's window."
                           : "Attendance check-in is not connected yet. Your coordinator will announce when it opens."}
                 </p>
               </div>
