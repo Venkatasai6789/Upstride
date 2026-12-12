@@ -17,3 +17,8 @@ dist-ssr
 # Firebase service-account keys (server secret): never commit
 *service-account*.json
 firebase-adminsdk-*.json
+
+# Firebase agent skills (local only)
+.agents/
+.claude/skills/
+skills-lock.json
