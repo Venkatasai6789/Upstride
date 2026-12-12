@@ -1,0 +1,201 @@
+/* Landing page motion. Colours, type and radii come from the portal tokens (src/styles/tokens.css). */
+
+.landing {
+  --land-ease: cubic-bezier(0.23, 1, 0.32, 1); /* settle */
+  --land-ease-io: cubic-bezier(0.76, 0, 0.24, 1); /* wipe / open */
+}
+
+/* ---------- Opening: solid brand panel, a window opens out of it to the full image ---------- */
+.landing-hero-window {
+  clip-path: inset(24% 28% 24% 28% round 14px);
+  animation: landing-window-open 1.35s var(--land-ease-io) 0.35s forwards;
+}
+.landing-hero-window > .landing-hero-scale {
+  transform: scale(1.3);
+  animation: landing-image-settle 1.6s var(--land-ease-io) 0.35s forwards;
+}
+.landing-hero-image {
+  transform: scale(var(--zoom, 1));
+  transform-origin: 50% 30%;
+  will-change: transform;
+}
+@keyframes landing-window-open {
+  to {
+    clip-path: inset(0% 0% 0% 0% round 14px);
+  }
+}
+@keyframes landing-image-settle {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* The title tab rises out of the bottom edge once the window is open. */
+.landing-hero-tab {
+  transform: translateY(calc(100% + 24px));
+  animation: landing-rise 1s var(--land-ease) 1.35s forwards;
+}
+.landing-hero-tab .landing-line > span {
+  animation: landing-rise 1s var(--land-ease) calc(1.5s + var(--d, 0ms)) forwards;
+}
+.landing-hero-after {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: landing-nav-in 0.9s var(--land-ease) calc(1.5s + var(--d, 0ms)) forwards;
+}
+@keyframes landing-rise {
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Nav fades down at the start. */
+.landing-nav {
+  opacity: 0;
+  transform: translateY(-8px);
+  animation: landing-nav-in 0.7s var(--land-ease) 0.15s forwards;
+}
+@keyframes landing-nav-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Line mask: each line slides up from behind its own edge ---------- */
+.landing-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em; /* room for descenders */
+  margin-bottom: -0.08em;
+}
+.landing-line > span {
+  display: block;
+  transform: translateY(110%);
+}
+[data-reveal].is-in .landing-line > span {
+  transform: translateY(0);
+  transition: transform 1s var(--land-ease) var(--d, 0ms);
+}
+
+/* ---------- Scroll reveal: rise + fade ---------- */
+[data-reveal="rise"] {
+  opacity: 0;
+  transform: translate3d(0, 36px, 0);
+}
+[data-reveal="rise"].is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.9s var(--land-ease) var(--d, 0ms),
+    transform 1.1s var(--land-ease) var(--d, 0ms);
+}
+
+/* Image cards: the frame opens upwards while the picture settles. */
+[data-reveal="frame"] {
+  clip-path: inset(18% 0% 0% 0% round 14px);
+}
+[data-reveal="frame"] img {
+  transform: scale(1.18);
+}
+[data-reveal="frame"].is-in {
+  clip-path: inset(0% 0% 0% 0% round 14px);
+  transition: clip-path 1.2s var(--land-ease-io) var(--d, 0ms);
+}
+[data-reveal="frame"].is-in img {
+  transform: scale(1);
+  transition: transform 1.4s var(--land-ease) var(--d, 0ms);
+}
+
+/* ---------- Statement: words light up as it scrolls through ---------- */
+.landing-word {
+  opacity: clamp(0.22, calc(var(--p, 0) * var(--n, 1) * 1.15 - var(--i, 0)), 1);
+  transition: opacity 0.12s linear;
+}
+
+/* ---------- Tabs: panel swap ---------- */
+.landing-panel > * {
+  animation: landing-card-in 0.7s var(--land-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes landing-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+}
+
+/* ---------- Card hover: an ink circle grows from where the pointer came in ---------- */
+.landing-fill {
+  position: absolute;
+  left: var(--x, 0px);
+  top: var(--y, 0px);
+  width: var(--size, 200%);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--color-ink);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.6s var(--land-ease-io);
+  pointer-events: none;
+}
+.landing-fill-card[data-hover="true"] .landing-fill {
+  transform: translate(-50%, -50%) scale(1);
+}
+.landing-fill-card [data-on-fill] {
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+.landing-fill-card[data-hover="true"] [data-on-fill] {
+  transition-delay: 0.2s; /* turn white only once the fill has spread */
+}
+.landing-fill-card[data-hover="false"] [data-on-fill] {
+  transition-delay: 0s;
+}
+.landing-fill-card[data-hover="true"] [data-on-fill="title"] {
+  color: #fff;
+}
+.landing-fill-card[data-hover="true"] [data-on-fill="text"] {
+  color: rgba(255, 255, 255, 0.78);
+}
+.landing-fill-card[data-hover="true"] [data-on-fill="pill"] {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* ---------- Reduced motion: keep everything visible, drop the movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-window,
+  .landing-hero-window > .landing-hero-scale,
+  .landing-hero-tab,
+  .landing-hero-tab .landing-line > span,
+  .landing-hero-after,
+  .landing-nav,
+  .landing-panel > * {
+    animation: none;
+    clip-path: none;
+    transform: none;
+    opacity: 1;
+  }
+  .landing-hero-image {
+    transform: none;
+  }
+  .landing-line > span,
+  [data-reveal="rise"],
+  [data-reveal="frame"],
+  [data-reveal="frame"] img {
+    transform: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+    transition: opacity 0.2s ease !important;
+  }
+  .landing-word {
+    opacity: 1;
+  }
+  .landing-fill {
+    transition: opacity 0.2s ease;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+  .landing-fill-card[data-hover="true"] .landing-fill {
+    opacity: 1;
+  }
+}

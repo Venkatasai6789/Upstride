@@ -4,13 +4,13 @@ import { AssessmentsPage } from "@/pages/AssessmentsPage";
 import { AttendancePage } from "@/pages/AttendancePage";
 import { CourseRoadmapPage } from "@/pages/CourseRoadmapPage";
 import { DashboardPage } from "@/pages/DashboardPage";
-import { LoginPage } from "@/pages/LoginPage";
 import { SchedulePage } from "@/pages/SchedulePage";
 
 export const router = createBrowserRouter([
   {
+    // No sign-in page any more: sign-in is a popup on the landing page ("/").
     path: "/login",
-    element: <LoginPage />,
+    element: <Navigate to="/" replace />,
   },
   {
     // Every portal page needs a signed-in student.

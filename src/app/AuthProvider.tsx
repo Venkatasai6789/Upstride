@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
+import { LandingPage } from "@/pages/LandingPage";
 import { AuthContext, useAuth, type AuthState, type AuthStatus } from "./auth-context";
 
 async function readDetail(res: Response, fallback: string) {
@@ -66,7 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/** Route guard: signed-out visitors go to /login and come back to the page they asked for. */
+/**
+ * Route guard: signed-out visitors see the landing page at "/"; any other portal page sends them there.
+ */
 export function RequireAuth() {
   const { status } = useAuth();
   const location = useLocation();
@@ -84,8 +87,8 @@ export function RequireAuth() {
     );
   }
   if (status === "signedOut") {
-    const from = `${location.pathname}${location.search}`;
-    return <Navigate to="/login" replace state={{ from }} />;
+    if (location.pathname === "/") return <LandingPage />;
+    return <Navigate to="/" replace />;
   }
   return <Outlet />;
 }

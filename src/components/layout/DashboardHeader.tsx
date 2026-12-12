@@ -850,7 +850,7 @@ export function DashboardHeader({
                 } finally {
                   setSigningOut(false);
                   setActiveModal(null);
-                  navigate("/login", { replace: true });
+                  navigate("/", { replace: true }); // signed out: "/" shows the landing page
                 }
               }}
             >
