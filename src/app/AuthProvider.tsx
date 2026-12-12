@@ -13,11 +13,11 @@ async function readDetail(res: Response, fallback: string) {
   }
 }
 
-const HEARTBEAT_MS = 30 * 1000;
+const HEARTBEAT_MS = 60 * 1000;
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"] as const;
 
 /**
- * While signed in, tell the server every 30 s that the page is still open, and whether the student did anything.
+ * While signed in, tell the server every 60 s that the page is still open, and whether the student did anything.
  * The server ends the session after 10 min without activity or 5 min without heartbeats (tab closed), and when
  * it does, the next heartbeat gets 401 and `onEnded` runs with the reason.
  */

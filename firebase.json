@@ -13,7 +13,8 @@
         "authorizedRedirectUris": [
           "https://upstride-154bc.firebaseapp.com/__/auth/handler",
           "http://localhost",
-          "https://reduces-outlined-gets-agreed.trycloudflare.com"
+          "https://reduces-outlined-gets-agreed.trycloudflare.com",
+          "https://upstride-lake.vercel.app"
         ]
       }
     }

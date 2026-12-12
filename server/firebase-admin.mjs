@@ -4,6 +4,8 @@
 //   VITE_FIREBASE_PROJECT_ID (or FIREBASE_PROJECT_ID)  the Firebase project, upstride-154bc
 //   FIREBASE_SERVICE_ACCOUNT   path to the project's service-account key file (JSON). Needed for Firestore
 //                              (sessions and login logs). Keep it OUTSIDE the project folder; never commit it.
+//   FIREBASE_SERVICE_ACCOUNT_JSON   the same key's contents (raw JSON or base64), for hosts without files
+//                              (Vercel environment variable). Used when set.
 //   VITE_FIREBASE_EMULATORS=true   use the local emulators instead (development; no key needed)
 import { existsSync, readFileSync } from "node:fs";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
@@ -28,7 +30,16 @@ export function firebaseAdmin(env) {
   let credential;
   let problem = null;
   const keyPath = (env.FIREBASE_SERVICE_ACCOUNT || "").trim();
-  if (!emulators) {
+  const keyText = (env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
+  if (!emulators && keyText) {
+    try {
+      const key = JSON.parse(keyText.startsWith("{") ? keyText : Buffer.from(keyText, "base64").toString("utf8"));
+      if (key.project_id !== projectId) problem = `The service-account key belongs to ${key.project_id}, not ${projectId}.`;
+      else credential = cert(key);
+    } catch {
+      problem = "Sign-in storage isn't set up on this server yet (FIREBASE_SERVICE_ACCOUNT_JSON can't be read).";
+    }
+  } else if (!emulators) {
     if (!keyPath) {
       problem = "Sign-in storage isn't set up on this server yet (FIREBASE_SERVICE_ACCOUNT is missing).";
     } else if (!existsSync(keyPath)) {

@@ -251,6 +251,16 @@ export async function fetchArgusPass(signal?: AbortSignal): Promise<string> {
   return pass;
 }
 
+/** Where Argus is right now (it reports its own tunnel address to Upstride). Null when it hasn't yet. */
+export async function fetchArgusUrl(signal?: AbortSignal): Promise<string | null> {
+  const { url } = await call<{ url: string | null }>(
+    "/api/argus-config",
+    { credentials: "same-origin", signal },
+    "Upstride",
+  );
+  return url || null;
+}
+
 export async function runArgusCheckin({
   argusUrl,
   pass,

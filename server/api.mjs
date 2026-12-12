@@ -1,10 +1,14 @@
 // Upstride SERVER API, shared by `vite dev` / `vite preview` (vite.config.ts) and production (server/index.mjs).
 //   POST /api/session     { idToken }            → { reg }      Google sign-in (Firebase) → sets the session cookie
-//   POST /api/heartbeat   { active }             → { ok }       page is open (every 30 s); active = student did something
+//   POST /api/heartbeat   { active }             → { ok }       page is open (every 60 s); active = student did something
+//   GET  /api/argus-config (signed in)           → { url }      where Argus (face check) is right now
+//   POST /api/argus-url   { url, ts, sig }       → { ok }       Argus reports its new tunnel address (HMAC-signed)
+//   GET  /api/cron/cleanup (Vercel cron)         → ends timed-out sessions, deletes logs past retention
 //   POST /api/logout                             → { ok: true } clears it
 //   GET  /api/me                                 → { reg } or 401
 //   POST /api/argus-pass  (signed in)            → { pass }     Argus check-in pass for that student
 import { phoneId, sendArgusPass, sendJson } from "./argus-pass.mjs";
+import { createArgusAddress } from "./argus-address.mjs";
 import { createAuth } from "./auth.mjs";
 import { firebaseAdmin } from "./firebase-admin.mjs";
 import { createFirebaseCheck } from "./firebase-auth.mjs";
@@ -13,6 +17,20 @@ import { clientInfo, createSessions } from "./sessions.mjs";
 const MAX_BODY = 4 * 1024;
 
 function readJson(req) {
+  // Vercel's Node runtime has already read and parsed the body (req.body); use it.
+  if (req.body !== undefined && req.body !== null) {
+    const body = req.body;
+    if (Buffer.isBuffer(body) || typeof body === "string") {
+      const text = String(body);
+      if (text.length > MAX_BODY) return Promise.resolve(null);
+      try {
+        return Promise.resolve(JSON.parse(text || "{}"));
+      } catch {
+        return Promise.resolve(null);
+      }
+    }
+    return Promise.resolve(typeof body === "object" && JSON.stringify(body).length <= MAX_BODY ? body : null);
+  }
   return new Promise((resolve) => {
     let size = 0;
     const chunks = [];
@@ -46,12 +64,16 @@ function sameSite(req) {
   }
 }
 
-/** Returns a Node handler `(req, res) => boolean`: true when it answered the request. */
+/**
+ * Returns a Node handler `(req, res) => boolean`: true when it answered the request.
+ * Also `handler.cleanup()` (end timed-out sessions, delete old logs), for long-running servers to call daily.
+ */
 export function createApi(env) {
   const auth = createAuth(env);
   const firebase = firebaseAdmin(env);
   const google = createFirebaseCheck(firebase.auth);
   const sessions = createSessions(firebase.db);
+  const argus = createArgusAddress(env, firebase.db);
 
   /** The signed-in student's register number if their session is still live, else clears the cookie. */
   async function liveUser(req, res, opts) {
@@ -102,6 +124,22 @@ export function createApi(env) {
       auth.logout(req, res);
       return sendJson(res, 200, { ok: true });
     }
+    if (path === "/api/argus-config" && method === "GET") {
+      const { reg } = await liveUser(req, res);
+      if (!reg) return sendJson(res, 401, { detail: "Your session has ended. Sign in again to give attendance." });
+      return sendJson(res, 200, { url: await argus.current() });
+    }
+    if (path === "/api/argus-url" && method === "POST") {
+      const result = await argus.report(await readJson(req));
+      if (result.ok) console.log(`[upstride] Argus is now at ${result.url}`);
+      return result.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, result.status, { detail: result.detail });
+    }
+    if (path === "/api/cron/cleanup" && method === "GET") {
+      // Vercel cron sends "Authorization: Bearer <CRON_SECRET>".
+      const want = env.CRON_SECRET ? `Bearer ${env.CRON_SECRET}` : null;
+      if (!want || req.headers.authorization !== want) return sendJson(res, 401, { detail: "Not allowed." });
+      return sendJson(res, 200, await sessions.cleanup());
+    }
     if (path === "/api/argus-pass" && method === "POST") {
       const { reg } = await liveUser(req, res);
       if (!reg) return sendJson(res, 401, { detail: "Your session has ended. Sign in again to give attendance." });
@@ -110,13 +148,24 @@ export function createApi(env) {
     return sendJson(res, 404, { detail: "Not found." });
   }
 
-  return (req, res) => {
+  /** Answers /api/* (resolves once the response is sent). */
+  async function handle(req, res) {
     const path = new URL(req.url || "/", "http://local").pathname;
-    if (!path.startsWith("/api/")) return false;
-    route(req, res, path).catch((err) => {
+    try {
+      await route(req, res, path);
+    } catch (err) {
       console.error("[upstride] API error", err);
       if (!res.headersSent) sendJson(res, 500, { detail: "Something went wrong. Try again." });
-    });
+    }
+  }
+
+  const handler = (req, res) => {
+    const path = new URL(req.url || "/", "http://local").pathname;
+    if (!path.startsWith("/api/")) return false;
+    void handle(req, res);
     return true;
   };
+  handler.handle = handle;
+  handler.cleanup = () => sessions.cleanup();
+  return handler;
 }

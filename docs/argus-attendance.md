@@ -37,7 +37,10 @@ page can't detect that. It stops casual check-ins from outside the venue.
 | `server/firebase-auth.mjs` | Checks the Firebase ID token: signature, project, Google account, verified `@klu.ac.in` email → register number. |
 | `server/sessions.mjs` | One live session per student (Firestore `activeSessions`), idle/closed limits, login log (`loginLogs`). |
 | `server/auth.mjs` | Signed HttpOnly session cookie (register number + session id). |
-| `server/api.mjs` | `/api/session`, `/api/heartbeat`, `/api/logout`, `/api/me`, `/api/argus-pass`; refuses POSTs from other websites. |
+| `server/api.mjs` | `/api/session`, `/api/heartbeat`, `/api/logout`, `/api/me`, `/api/argus-pass`, `/api/argus-config`, `/api/argus-url`, `/api/cron/cleanup`; refuses POSTs from other websites. |
+| `server/argus-address.mjs` | Argus's current address: Argus reports it (HMAC-signed with `UPSTRIDE_SECRET`), stored in Firestore `config/argus`. |
+| `api/index.mjs`, `vercel.json` | Vercel: one function answers every `/api/*` request with the same code; daily clean-up cron; region Mumbai. |
+| Argus `argus_address.py` | Every 30 s finds this laptop's quick-tunnel address (cloudflared metrics) and reports it to `UPSTRIDE_URL`. |
 | `server/argus-pass.mjs` | Signs the Argus pass for the signed-in student and sets the `upstride_phone` cookie. |
 | `server/index.mjs` | Production server: serves `dist/` and the API. |
 | `vite.config.ts` | Mounts the same API in `npm run dev` and `npm run preview`. |
@@ -53,7 +56,9 @@ page can't detect that. It stops casual check-ins from outside the venue.
 | `FIREBASE_SERVICE_ACCOUNT` | Path to the service-account key file (Firebase console → Project settings → Service accounts). Secret: outside the repo. |
 | `VITE_FIREBASE_*` | Firebase web config of `upstride-154bc` (`firebase apps:sdkconfig WEB`). `VITE_FIREBASE_EMULATORS=true` uses the local emulators. |
 | `UPSTRIDE_SECRET` | Same value as `UPSTRIDE_SECRET` in Argus's `.env` (`python upstride_pass.py new-secret` there). |
-| `VITE_ARGUS_URL` | Argus's tunnel address (below). Baked into the page at build time: rebuild/restart after changing it. |
+| `ARGUS_URL` | Optional fallback for Argus's address until Argus reports one. The page asks `/api/argus-config` at check-in time. |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Vercel: the key file's contents (base64) instead of a path. Secret. |
+| `CRON_SECRET` | Vercel: protects the daily clean-up job. Secret. |
 
 Restart the portal after changing `.env`.
 
@@ -62,7 +67,7 @@ Restart the portal after changing `.env`.
 Session rules (server, `server/sessions.mjs`):
 1. Only verified Google accounts `@klu.ac.in`.
 2. One live session per student. It ends after **10 minutes without activity**, or **5 minutes after the
-   portal is closed** (the page sends a heartbeat every 30 s; phones stop it when the browser goes to the
+   portal is closed** (the page sends a heartbeat every 60 s; phones stop it when the browser goes to the
    background). Meanwhile the same account is refused on any other device.
 3. Firestore `loginLogs`: one document per session (start, end, duration, end reason, IP, country, browser,
    OS, device type, device id) and per refused sign-in (reason). Deleted after 122 days by the server (daily
@@ -93,7 +98,7 @@ Terminal 2, Argus tunnel → copy the `https://….trycloudflare.com` address:
 ```bash
 cloudflared tunnel --url http://localhost:8000
 ```
-Put it in Upstride's `.env` as `VITE_ARGUS_URL=https://<argus-address>.trycloudflare.com`.
+Nothing to copy: Argus finds this address itself and reports it to Upstride (`UPSTRIDE_URL` in Argus's `.env`).
 
 Terminal 3, Upstride:
 ```bash
@@ -106,8 +111,8 @@ cloudflared tunnel --url http://localhost:3000
 Then in Argus's `.env`: `UPSTRIDE_ORIGIN=https://<upstride-address>.trycloudflare.com,http://localhost:5173`
 and restart Argus (Terminal 1).
 
-Quick tunnels get a **new address every start**: update `VITE_ARGUS_URL` (then rebuild) and `UPSTRIDE_ORIGIN`
-each time. For a fixed address, use a named tunnel (needs a free Cloudflare account and a domain on Cloudflare):
+Quick tunnels get a **new address every start**. Argus's own address needs nothing: it reports it within 30 s.
+With Upstride on Vercel its address is fixed, so `UPSTRIDE_ORIGIN` and `UPSTRIDE_URL` never change. For a fixed address, use a named tunnel (needs a free Cloudflare account and a domain on Cloudflare):
 
 ```bash
 cloudflared tunnel login
@@ -139,6 +144,20 @@ photo. Open the Upstride address → sign in → Give Attendance → Start Face 
 - Second student on the same browser: "This phone has already checked in another student…".
 - Window closed: "Attendance closed at …".
 - Venue set and phone far away: "You are about N m from the venue…". Location blocked: "Location access is blocked…".
-- `VITE_ARGUS_URL` empty: the dialog says check-in is not connected and the button is disabled.
+- Argus not running or not reported yet: the dialog says check-in is not connected and the button is disabled.
 - Signed out: every page goes to the landing page; `/api/argus-pass` answers 401.
 - A Google account outside `@klu.ac.in`: "Only college accounts (registernumber@klu.ac.in) can sign in to Upstride."
+
+## Upstride on Vercel
+
+- `vercel.json`: Vite build to `dist/`, every `/api/*` request to `api/index.mjs` (region `bom1`, next to Firestore
+  in asia-south1), a daily clean-up cron at 03:00 IST.
+- All session state is in Firestore (no server memory), so any number of function copies agree. Heartbeat times
+  are saved at most every 2 minutes, so a session ends 10–12 min after the last activity, or 5–7 min after the
+  page closed.
+- Vercel environment variables: `UPSTRIDE_SECRET`, `UPSTRIDE_SESSION_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`,
+  `CRON_SECRET`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
+  `VITE_FIREBASE_APP_ID`.
+- Firebase: add the Vercel domain to Authentication → authorized domains.
+- Argus `.env`: `UPSTRIDE_ORIGIN=https://<project>.vercel.app` and `UPSTRIDE_URL=https://<project>.vercel.app`,
+  then restart Argus. It prints "Told Upstride … that Argus is at …".

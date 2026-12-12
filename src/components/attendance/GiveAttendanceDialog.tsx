@@ -23,14 +23,13 @@ import {
   LocationWatch,
   fetchArgusPass,
   locationAllowed,
+  fetchArgusUrl,
   runArgusCheckin,
 } from "@/lib/argus-checkin";
 import { formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { StudentProfile } from "@/types/student";
 
-/** Argus tunnel address (public, not a secret). Empty → check-in is not connected yet. */
-const ARGUS_URL = (import.meta.env.VITE_ARGUS_URL ?? "").trim();
 
 type Phase =
   | { kind: "idle" }
@@ -63,6 +62,8 @@ export function GiveAttendanceDialog({
   asOfDate,
 }: GiveAttendanceDialogProps) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  // Argus's current address, asked from Upstride when the dialog opens (undefined = still asking).
+  const [argusUrl, setArgusUrl] = useState<string | null | undefined>(undefined);
   const videoRef = useRef<HTMLVideoElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const watchRef = useRef<LocationWatch | null>(null);
@@ -89,8 +90,11 @@ export function GiveAttendanceDialog({
   // If location is already allowed, start reading it as soon as the dialog opens, so a reading is usually
   // ready by the time the student taps Start. Otherwise wait for the tap (no surprise permission prompt).
   useEffect(() => {
-    if (!open || !ARGUS_URL) return;
+    if (!open) return;
     let alive = true;
+    fetchArgusUrl()
+      .then((url) => alive && setArgusUrl(url))
+      .catch(() => alive && setArgusUrl(null));
     locationAllowed().then((allowed) => {
       if (alive && allowed) {
         watchRef.current = watchRef.current ?? new LocationWatch();
@@ -134,14 +138,17 @@ export function GiveAttendanceDialog({
         return loc;
       });
       locating.catch(() => {}); // handled by the await below
-      const pass = await fetchArgusPass(signal);
+      // Ask for Argus's address again: its tunnel may have restarted since the dialog opened.
+      const [pass, currentArgus] = await Promise.all([fetchArgusPass(signal), fetchArgusUrl(signal)]);
+      if (!currentArgus) throw new Error("Attendance check-in is not connected right now. Try again in a minute.");
+      setArgusUrl(currentArgus);
       if (!located) setPhase({ kind: "locating" });
       const location = await locating;
       const video = videoRef.current;
       if (!video) throw new Error("Camera view is not ready. Try again.");
 
       const result = await runArgusCheckin({
-        argusUrl: ARGUS_URL,
+        argusUrl: currentArgus,
         pass,
         location,
         video,
@@ -174,7 +181,7 @@ export function GiveAttendanceDialog({
     }
   }
 
-  const connected = ARGUS_URL.length > 0;
+  const connected = Boolean(argusUrl);
   const running =
     phase.kind === "starting" ||
     phase.kind === "locating" ||
@@ -310,7 +317,9 @@ export function GiveAttendanceDialog({
                       ? `About ${phase.wait} s. Keep this window open until your result appears.`
                       : phase.kind === "checking"
                         ? "Matching your photos with your registered face. Keep this window open."
-                        : connected
+                        : argusUrl === undefined
+                          ? "Connecting to the attendance service…"
+                          : connected
                           ? "You'll be asked for your location, then to look at the camera, turn your head and close your eyes. Attendance works only at the venue during the session's window."
                           : "Attendance check-in is not connected yet. Your coordinator will announce when it opens."}
                 </p>

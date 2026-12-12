@@ -1,0 +1,21 @@
+# Never upload to Vercel: secrets, local tooling, build output (Vercel builds its own)
+.env
+.env.*
+!.env.example
+*service-account*.json
+firebase-adminsdk-*.json
+.agents
+.claude
+skills-lock.json
+.git
+node_modules
+dist
+*.log
+.DS_Store
+.firebaserc
+firebase.json
+firestore.rules
+firestore.indexes.json
+ref1.jpg
+ref2.jpg
+ref3.jpg

@@ -13,6 +13,17 @@ const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "0.0.0.0";
 const api = createApi(process.env);
 
+// Long-running server: close sessions of students who never came back and delete old logs, now and daily.
+const cleanup = () =>
+  api
+    .cleanup()
+    .then(({ ended, deletedLogs }) => {
+      if (ended || deletedLogs) console.log(`[upstride] Clean-up: ${ended} timed-out session(s) closed, ${deletedLogs} old log(s) deleted.`);
+    })
+    .catch((err) => console.error("[upstride] Clean-up failed", err));
+void cleanup();
+setInterval(cleanup, 6 * 3600 * 1000).unref();
+
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",

@@ -22,3 +22,6 @@ firebase-adminsdk-*.json
 .agents/
 .claude/skills/
 skills-lock.json
+
+# Vercel CLI link and local settings
+.vercel
