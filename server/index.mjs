@@ -1,4 +1,4 @@
-// Production server: serves the built portal (dist/) and the Argus pass route.
+// Production server: serves the built portal (dist/) and the API (sign-in, Argus pass).
 //   npm run build && npm start        (reads .env; PORT defaults to 3000)
 // Put it behind https (Cloudflare, nginx…): phone cameras only work on https pages.
 import { createReadStream } from "node:fs";
@@ -6,12 +6,12 @@ import { stat } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ARGUS_PASS_PATH, argusPassHandler } from "./argus-pass.mjs";
+import { createApi } from "./api.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "0.0.0.0";
-const handlePass = argusPassHandler(process.env);
+const api = createApi(process.env);
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -42,7 +42,7 @@ async function fileFor(urlPath) {
 http
   .createServer(async (req, res) => {
     const urlPath = new URL(req.url || "/", "http://local").pathname;
-    if (urlPath === ARGUS_PASS_PATH) return handlePass(req, res);
+    if (api(req, res)) return;
 
     // Static assets, otherwise the SPA shell for client-side routes.
     const file = (await fileFor(urlPath)) || path.join(root, "index.html");

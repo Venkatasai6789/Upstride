@@ -1,20 +1,24 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
-// Plain ESM server module shared with server/index.mjs (types in server/argus-pass.d.mts).
-import { ARGUS_PASS_PATH, argusPassHandler } from "./server/argus-pass.mjs";
+// Plain ESM server module shared with server/index.mjs (types in server/api.d.mts).
+import { createApi } from "./server/api.mjs";
 
-/** Serves POST /api/argus-pass in `vite dev` and `vite preview`, so the secret stays on the server. */
-function argusPass(env: Record<string, string>): Plugin {
-  const handler = argusPassHandler(env);
+/** Serves /api/* (sign-in, Argus pass) in `vite dev` and `vite preview`, so secrets stay on the server. */
+function upstrideApi(env: Record<string, string>): Plugin {
+  const api = createApi(env);
+  const middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if (!api(req, res)) next();
+  };
   return {
-    name: "upstride-argus-pass",
+    name: "upstride-api",
     configureServer(server) {
-      server.middlewares.use(ARGUS_PASS_PATH, handler);
+      server.middlewares.use(middleware);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(ARGUS_PASS_PATH, handler);
+      server.middlewares.use(middleware);
     },
   };
 }
@@ -23,7 +27,10 @@ export default defineConfig(({ mode }) => {
   // Loads every .env key for the server side only; the browser still only sees VITE_* keys.
   const env = loadEnv(mode, process.cwd(), "");
   return {
-    plugins: [react(), tailwindcss(), argusPass(env)],
+    plugins: [react(), tailwindcss(), upstrideApi(env)],
+    // Let Cloudflare Tunnel addresses reach the dev/preview server (Vite blocks unknown hostnames).
+    server: { allowedHosts: [".trycloudflare.com"] },
+    preview: { allowedHosts: [".trycloudflare.com"] },
     resolve: {
       alias: {
         "@": path.resolve(import.meta.dirname, "./src"),

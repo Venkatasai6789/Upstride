@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
+import { useAuth } from "@/app/auth-context";
 import { NAVIGATION_ITEMS } from "@/data/navigation";
 import type { UseDashboardDataReturn } from "@/hooks/useDashboardData";
 import { AppSidebar } from "./AppSidebar";
@@ -29,6 +30,12 @@ export function DashboardLayout({
   // Collapsed icon rail (76px) by default on desktop per Design System §6 & §16
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { reg } = useAuth();
+  // The register number comes from the signed-in session; the rest of the profile is still sample data.
+  const student = useMemo(
+    () => (reg ? { ...data.dataset.student, registerNumber: reg } : data.dataset.student),
+    [data.dataset.student, reg],
+  );
 
   const activeNav =
     NAVIGATION_ITEMS.find((item) =>
@@ -54,7 +61,7 @@ export function DashboardLayout({
         onToggleExpand={() => setSidebarExpanded((prev) => !prev)}
         mobileOpen={mobileMenuOpen}
         onMobileOpenChange={setMobileMenuOpen}
-        student={data.dataset.student}
+        student={student}
         whatsapp={data.dataset.whatsapp}
       />
 
@@ -62,7 +69,7 @@ export function DashboardLayout({
         <DashboardHeader
           title={resolvedTitle}
           subtitle={resolvedSubtitle}
-          student={data.dataset.student}
+          student={student}
           attendancePolicy={data.dataset.attendancePolicy}
           asOfDate={data.dataset.asOfDate}
           notifications={data.notifications}

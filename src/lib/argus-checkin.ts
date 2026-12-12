@@ -68,7 +68,7 @@ function sleep(ms: number, signal?: AbortSignal) {
   });
 }
 
-async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(url: string, init: RequestInit = {}, service = "Argus"): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, init);
@@ -84,7 +84,11 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const detail = (body as { detail?: unknown } | null)?.detail;
-    throw new Error(typeof detail === "string" ? detail : `Argus error (${res.status})`);
+    if (typeof detail === "string") throw new Error(detail);
+    if (service === "Upstride" && res.status >= 500) {
+      throw new Error(`The Upstride server is not responding (${res.status}). Try again in a moment.`);
+    }
+    throw new Error(`${service} error (${res.status})`);
   }
   return body as T;
 }
@@ -112,11 +116,11 @@ function beep() {
 
 /** Ask the Upstride server for a pass for the signed-in student. */
 export async function fetchArgusPass(signal?: AbortSignal): Promise<string> {
-  const { pass } = await call<{ pass: string }>("/api/argus-pass", {
-    method: "POST",
-    credentials: "same-origin",
-    signal,
-  });
+  const { pass } = await call<{ pass: string }>(
+    "/api/argus-pass",
+    { method: "POST", credentials: "same-origin", signal },
+    "Upstride",
+  );
   return pass;
 }
 

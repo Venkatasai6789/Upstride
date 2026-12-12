@@ -19,6 +19,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { useAuth } from "@/app/auth-context";
 import { GiveAttendanceDialog } from "@/components/attendance/GiveAttendanceDialog";
 import { StatusBadge, type StatusTone } from "@/components/shared/StatusBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -140,7 +141,8 @@ export function DashboardHeader({
   const [revealMobileInDialog, setRevealMobileInDialog] = useState(false);
   const [emailAlertsEnabled, setEmailAlertsEnabled] = useState(true);
   const [sessionRemindersEnabled, setSessionRemindersEnabled] = useState(true);
-  const [signOutFeedback, setSignOutFeedback] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const { logout } = useAuth();
   const searchResults = useMemo(
     () => searchPortal(query),
     [query, searchPortal]
@@ -563,7 +565,6 @@ export function DashboardHeader({
                   <DropdownMenuItem
                     variant="destructive"
                     onSelect={() => {
-                      setSignOutFeedback(false);
                       setActiveModal("signout");
                     }}
                     className="cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px]"
@@ -824,9 +825,9 @@ export function DashboardHeader({
           <DialogHeader>
             <DialogTitle>Sign out of S04 Portal</DialogTitle>
             <DialogDescription>
-              {signOutFeedback
-                ? "Sign-out confirmed for this local preview session. Reload or close this dialog to continue reviewing the student portal."
-                : `You are currently signed in as ${student.fullName} (Section ${student.section}).`}
+              You are signed in as {student.fullName} (
+              <span className="tabular-nums">{student.registerNumber ?? student.id}</span>). You'll
+              need your password to sign in again.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -834,18 +835,27 @@ export function DashboardHeader({
               type="button"
               variant="outline"
               onClick={() => setActiveModal(null)}
+              disabled={signingOut}
             >
-              {signOutFeedback ? "Return to portal" : "Cancel"}
+              Cancel
             </Button>
-            {!signOutFeedback && (
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => setSignOutFeedback(true)}
-              >
-                Confirm Sign Out
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={signingOut}
+              onClick={async () => {
+                setSigningOut(true);
+                try {
+                  await logout();
+                } finally {
+                  setSigningOut(false);
+                  setActiveModal(null);
+                  navigate("/login", { replace: true });
+                }
+              }}
+            >
+              {signingOut ? "Signing out…" : "Sign Out"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
