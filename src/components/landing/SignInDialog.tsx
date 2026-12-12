@@ -1,9 +1,10 @@
-import { useId, useState } from "react";
-import { Info, X } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { CircleAlert, Loader2, X } from "lucide-react";
+import { useAuth } from "@/app/auth-context";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 
-/** The Google account the browser is signed in to (filled in once Google sign-in is connected). */
-export interface BrowserGoogleAccount {
+/** The college Google account Firebase still remembers in this browser (shown as "Continue as …"). */
+interface RememberedAccount {
   name: string;
   email: string;
   picture?: string;
@@ -14,10 +15,6 @@ interface SignInDialogProps {
   onOpenChange: (open: boolean) => void;
   /** The Login button that was clicked: the panel opens next to it. */
   anchor: HTMLElement | null;
-  /** The browser's current Google account. Unknown until Google sign-in is connected: then a plain button shows. */
-  account?: BrowserGoogleAccount | null;
-  /** Starts Google sign-in. Not connected yet: without it the popup says so instead of pretending. */
-  onContinue?: () => void;
 }
 
 /** Google's "G" mark (brand colours, required on Google sign-in buttons). */
@@ -55,25 +52,54 @@ function initials(name: string) {
 
 /**
  * Small sign-in panel that opens next to the Login button that was clicked. Upstride only signs in with college
- * Google accounts, so there is no form, just "Continue with Google" (or "Continue as <name>" with the account the
- * browser is already signed in to).
+ * Google accounts (through Firebase), so there is no form, just "Continue with Google", or "Continue as <name>" when
+ * this browser still remembers a college account.
  */
-export function SignInDialog({ open, onOpenChange, anchor, account, onContinue }: SignInDialogProps) {
-  const [notice, setNotice] = useState(false);
+export function SignInDialog({ open, onOpenChange, anchor }: SignInDialogProps) {
+  const { signInWithGoogle } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [account, setAccount] = useState<RememberedAccount | null>(null);
   const titleId = useId();
   const descId = useId();
   // Buttons on the right half of the screen (the nav Login) line the panel up with their right edge.
   const align =
     anchor && anchor.getBoundingClientRect().left + anchor.offsetWidth / 2 > window.innerWidth / 2 ? "end" : "start";
 
+  // On open, ask Firebase (loaded only now) whether this browser remembers a college account.
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    import("@/lib/firebase")
+      .then((f) => f.rememberedStudent())
+      .then((user) => {
+        if (alive && user?.email) {
+          setAccount({ name: user.displayName || user.email, email: user.email, picture: user.photoURL ?? undefined });
+        }
+      })
+      .catch(() => undefined); // not set up yet: the plain button stays
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
   const handleOpenChange = (next: boolean) => {
-    if (!next) setNotice(false);
+    if (busy && !next) return; // keep the panel while Google sign-in is in progress
+    if (!next) setError(null);
     onOpenChange(next);
   };
 
-  const handleContinue = () => {
-    if (onContinue) onContinue();
-    else setNotice(true);
+  const handleContinue = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithGoogle(); // on success the portal opens in place of the landing page
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
+      setAccount(null);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -123,9 +149,21 @@ export function SignInDialog({ open, onOpenChange, anchor, account, onContinue }
         <button
           type="button"
           onClick={handleContinue}
-          className="mt-5 flex w-full min-w-0 items-center gap-3 rounded-[10px] border border-border-strong bg-surface px-4 py-3 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-text-muted hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] motion-reduce:active:scale-100"
+          disabled={busy}
+          aria-busy={busy}
+          className="mt-5 flex w-full min-w-0 items-center gap-3 rounded-[10px] border border-border-strong bg-surface px-4 py-3 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-text-muted hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 disabled:active:scale-100 motion-reduce:active:scale-100"
         >
-          {account ? (
+          {busy ? (
+            <>
+              <Loader2
+                className="size-5 shrink-0 animate-spin text-icon motion-reduce:animate-none"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+              <span className="flex-1 text-center text-sm leading-5 font-semibold text-ink">Signing in…</span>
+              <span className="size-5 shrink-0" aria-hidden="true" />
+            </>
+          ) : account ? (
             <>
               {account.picture ? (
                 <img
@@ -161,13 +199,13 @@ export function SignInDialog({ open, onOpenChange, anchor, account, onContinue }
           )}
         </button>
 
-        {notice && (
+        {error && (
           <p
-            role="status"
-            className="mt-3 flex items-start gap-2 rounded-[8px] border border-border bg-info-bg px-3 py-2.5 text-[13px] leading-5 text-info"
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-[8px] border border-danger-border bg-danger-bg px-3 py-2.5 text-[13px] leading-5 text-danger"
           >
-            <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>Google sign-in isn't connected yet. It will work here once the portal is linked to Google.</span>
+            <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{error}</span>
           </p>
         )}
 

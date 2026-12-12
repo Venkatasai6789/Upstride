@@ -1,0 +1,34 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-south1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Upstride",
+        "supportEmail": "tedlapallirishitha@gmail.com",
+        "authorizedRedirectUris": [
+          "https://upstride-154bc.firebaseapp.com/__/auth/handler",
+          "http://localhost",
+          "https://reduces-outlined-gets-agreed.trycloudflare.com"
+        ]
+      }
+    }
+  },
+  "emulators": {
+    "singleProjectMode": true,
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Info, X } from "lucide-react";
+import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
 import { useReveal, useScrollMotion, useSmoothScroll } from "@/components/landing/landing-motion";
 import { SignInDialog } from "@/components/landing/SignInDialog";
@@ -184,6 +185,7 @@ export function LandingPage() {
   };
 
   const words = STATEMENT.split(" ");
+  const { endedNotice, dismissEndedNotice } = useAuth();
 
   return (
     <div ref={rootRef} className="landing min-h-screen bg-canvas text-text-primary">
@@ -207,6 +209,27 @@ export function LandingPage() {
           </Button>
         </div>
       </header>
+
+      {/* Why the last session ended on its own (10 min idle, portal closed). */}
+      {endedNotice && (
+        <div className="fixed inset-x-3 top-[80px] z-50 flex justify-end sm:inset-x-6 lg:inset-x-8">
+          <div
+            role="status"
+            className="flex w-full max-w-[400px] items-start gap-2.5 rounded-[12px] border border-info-border bg-surface px-4 py-3 s04-popover-elevation"
+          >
+            <Info className="mt-0.5 size-4 shrink-0 text-info" strokeWidth={1.8} aria-hidden="true" />
+            <p className="min-w-0 flex-1 text-sm leading-5 text-text-primary">{endedNotice}</p>
+            <button
+              type="button"
+              onClick={dismissEndedNotice}
+              aria-label="Dismiss"
+              className="-my-1 -mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] text-icon transition-colors duration-150 hover:bg-surface-muted hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            >
+              <X className="size-4" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <main>
         {/* ---------- Hero: brand panel opens into the picture, title tab rises ---------- */}

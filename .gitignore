@@ -13,3 +13,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Firebase service-account keys (server secret): never commit
+*service-account*.json
+firebase-adminsdk-*.json

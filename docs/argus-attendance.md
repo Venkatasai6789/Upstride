@@ -1,11 +1,13 @@
 # Sign-in and Give Attendance (Argus face check-in)
 
-Students sign in to Upstride, then use **Give Attendance** (profile menu) to check in through **Argus**, the
+Students sign in to Upstride with their college Google account (`registernumber@klu.ac.in`, through Firebase),
+then use **Give Attendance** (profile menu) to check in through **Argus**, the
 face-attendance app on the organiser's laptop. Upstride never decides attendance itself: it shows "marked" only
 when Argus says so. Full Argus protocol: `face-attendance/docs/upstride/README.md`.
 
 ```
-Sign in (/login) → session cookie → Give Attendance → POST /api/argus-pass (pass for the signed-in student)
+Login (landing page) → Google popup (Firebase) → POST /api/session (server checks the Google ID token,
+  @klu.ac.in only) → session cookie → Give Attendance → POST /api/argus-pass (pass for the signed-in student)
   → phone location → Argus /api/upstride/start (venue check) → camera steps → /finish (photos) → /result/<job>
 ```
 
@@ -31,24 +33,49 @@ page can't detect that. It stops casual check-ins from outside the venue.
 
 | File | What it does |
 | --- | --- |
-| `server/auth.mjs` | Sign-in: checks the password against an scrypt hash, signed HttpOnly session cookie (12 h), 5 wrong tries → 5-minute lockout. |
-| `server/api.mjs` | `/api/login`, `/api/logout`, `/api/me`, `/api/argus-pass`; refuses POSTs from other websites. |
+| `server/firebase-admin.mjs` | One Firebase Admin app: Auth (token checks) and Firestore (needs `FIREBASE_SERVICE_ACCOUNT`). |
+| `server/firebase-auth.mjs` | Checks the Firebase ID token: signature, project, Google account, verified `@klu.ac.in` email → register number. |
+| `server/sessions.mjs` | One live session per student (Firestore `activeSessions`), idle/closed limits, login log (`loginLogs`). |
+| `server/auth.mjs` | Signed HttpOnly session cookie (register number + session id). |
+| `server/api.mjs` | `/api/session`, `/api/heartbeat`, `/api/logout`, `/api/me`, `/api/argus-pass`; refuses POSTs from other websites. |
 | `server/argus-pass.mjs` | Signs the Argus pass for the signed-in student and sets the `upstride_phone` cookie. |
-| `server/make-login.mjs` | `npm run make-login`: creates or changes the account in `.env` (hash only). |
 | `server/index.mjs` | Production server: serves `dist/` and the API. |
 | `vite.config.ts` | Mounts the same API in `npm run dev` and `npm run preview`. |
-| `src/pages/LoginPage.tsx`, `src/app/AuthProvider.tsx` | Login page, session state, route guard (signed-out visitors go to `/login`). |
+| `src/lib/firebase.ts` | Firebase in the page (loaded on demand): Google popup limited to `@klu.ac.in`, emulator in development. |
+| `src/components/landing/SignInDialog.tsx`, `src/app/AuthProvider.tsx` | Sign-in panel on the landing page, session state, route guard (signed-out visitors see the landing page). |
 | `src/lib/argus-checkin.ts`, `src/components/attendance/GiveAttendanceDialog.tsx` | Camera, liveness prompts, upload, queue, result. |
 
 ## Settings (`.env`, git-ignored; template in `.env.example`)
 
 | Key | Where it comes from |
 | --- | --- |
-| `UPSTRIDE_LOGIN_USER`, `UPSTRIDE_LOGIN_PASSWORD_HASH`, `UPSTRIDE_SESSION_SECRET` | `npm run make-login` (one account for now). Never type the hash by hand. |
+| `UPSTRIDE_SESSION_SECRET` | Random value that signs the session cookie (command in `.env.example`). |
+| `FIREBASE_SERVICE_ACCOUNT` | Path to the service-account key file (Firebase console → Project settings → Service accounts). Secret: outside the repo. |
+| `VITE_FIREBASE_*` | Firebase web config of `upstride-154bc` (`firebase apps:sdkconfig WEB`). `VITE_FIREBASE_EMULATORS=true` uses the local emulators. |
 | `UPSTRIDE_SECRET` | Same value as `UPSTRIDE_SECRET` in Argus's `.env` (`python upstride_pass.py new-secret` there). |
 | `VITE_ARGUS_URL` | Argus's tunnel address (below). Baked into the page at build time: rebuild/restart after changing it. |
 
 Restart the portal after changing `.env`.
+
+## Google sign-in (Firebase)
+
+Session rules (server, `server/sessions.mjs`):
+1. Only verified Google accounts `@klu.ac.in`.
+2. One live session per student. It ends after **10 minutes without activity**, or **5 minutes after the
+   portal is closed** (the page sends a heartbeat every 30 s; phones stop it when the browser goes to the
+   background). Meanwhile the same account is refused on any other device.
+3. Firestore `loginLogs`: one document per session (start, end, duration, end reason, IP, country, browser,
+   OS, device type, device id) and per refused sign-in (reason). Deleted after 122 days by the server (daily
+   clean-up on `expireAt`; Firestore's own TTL would need the paid Blaze plan).
+
+Firestore rules (`firestore.rules`) deny all browser access; only the server (Admin SDK) reads and writes.
+
+- **Development (emulators):** `VITE_FIREBASE_EMULATORS=true`, then `firebase emulators:start` in one terminal and
+  the portal in another. The Google popup is the emulator's: add a fake account such as `9924051005@klu.ac.in`.
+  Nothing reaches the real Firebase project. Works only on this Mac (the emulator is at `127.0.0.1`).
+- **Real Google accounts:** turn sign-in on once with `firebase deploy --only auth`, set `VITE_FIREBASE_EMULATORS=false`,
+  rebuild, and add every address students open (e.g. the Cloudflare tunnel's) under Firebase console →
+  Authentication → Settings → **Authorized domains**.
 
 ## Cloudflare Tunnel (quick tunnels, no account needed)
 
@@ -113,4 +140,5 @@ photo. Open the Upstride address → sign in → Give Attendance → Start Face 
 - Window closed: "Attendance closed at …".
 - Venue set and phone far away: "You are about N m from the venue…". Location blocked: "Location access is blocked…".
 - `VITE_ARGUS_URL` empty: the dialog says check-in is not connected and the button is disabled.
-- Signed out: every page redirects to `/login`; `/api/argus-pass` answers 401.
+- Signed out: every page goes to the landing page; `/api/argus-pass` answers 401.
+- A Google account outside `@klu.ac.in`: "Only college accounts (registernumber@klu.ac.in) can sign in to Upstride."
