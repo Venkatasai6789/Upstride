@@ -20,7 +20,9 @@ import {
 } from "@/components/ui/dialog";
 import {
   CheckinCancelledError,
+  LocationWatch,
   fetchArgusPass,
+  locationAllowed,
   runArgusCheckin,
 } from "@/lib/argus-checkin";
 import { formatDate } from "@/lib/formatters";
@@ -63,19 +65,48 @@ export function GiveAttendanceDialog({
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const videoRef = useRef<HTMLVideoElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const watchRef = useRef<LocationWatch | null>(null);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
   }, []);
 
-  // Unmounting stops the camera and any polling.
-  useEffect(() => cancel, [cancel]);
+  const stopWatch = useCallback(() => {
+    watchRef.current?.stop();
+    watchRef.current = null;
+  }, []);
+
+  // Unmounting stops the camera, location and any polling.
+  useEffect(
+    () => () => {
+      cancel();
+      stopWatch();
+    },
+    [cancel, stopWatch],
+  );
+
+  // If location is already allowed, start reading it as soon as the dialog opens, so a reading is usually
+  // ready by the time the student taps Start. Otherwise wait for the tap (no surprise permission prompt).
+  useEffect(() => {
+    if (!open || !ARGUS_URL) return;
+    let alive = true;
+    locationAllowed().then((allowed) => {
+      if (alive && allowed) {
+        watchRef.current = watchRef.current ?? new LocationWatch();
+        watchRef.current.start();
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open]);
 
   // Closing the dialog stops the camera and any polling; reopening starts fresh.
   function handleOpenChange(next: boolean) {
     if (!next) {
       cancel();
+      stopWatch();
       setPhase({ kind: "idle" });
     }
     onOpenChange(next);
@@ -95,19 +126,29 @@ export function GiveAttendanceDialog({
           "This browser can't use the camera here. Open the portal over https and try again.",
         );
       }
+      // Read location and fetch the pass at the same time; Argus needs both to start.
+      const watch = (watchRef.current = watchRef.current ?? new LocationWatch());
+      let located = false;
+      const locating = watch.get(signal).then((loc) => {
+        located = true;
+        return loc;
+      });
+      locating.catch(() => {}); // handled by the await below
       const pass = await fetchArgusPass(signal);
+      if (!located) setPhase({ kind: "locating" });
+      const location = await locating;
       const video = videoRef.current;
       if (!video) throw new Error("Camera view is not ready. Try again.");
 
       const result = await runArgusCheckin({
         argusUrl: ARGUS_URL,
         pass,
+        location,
         video,
         signal,
         onPrompt: (prompt) => {
           if (onCamera && prompt) setPhase({ kind: "camera", prompt });
         },
-        onLocating: () => setPhase({ kind: "locating" }),
         onQueue: (position, wait) => setPhase({ kind: "queued", position, wait }),
         onChecking: () => {
           onCamera = false;

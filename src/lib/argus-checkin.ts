@@ -2,8 +2,8 @@
  * Argus face + liveness check-in, run in the student's browser.
  * Typed port of face-attendance/docs/upstride/argus-checkin.js: same steps, timing and API.
  *
- * Flow: Upstride server signs a pass → phone location → Argus `/start` checks the venue and picks
- * random actions → camera steps →
+ * Flow: Upstride server signs a pass while the phone reads its location (in parallel) → Argus `/start`
+ * checks the venue and picks random actions → camera steps →
  * photos sent to `/finish` → poll `/result/<job>` while Argus works through its face-check queue.
  * Errors are thrown as `Error` with a readable message (closed window, expired pass, camera blocked…).
  */
@@ -31,8 +31,8 @@ export interface ArgusRunOptions {
   onStep?: (step: ArgusStep) => void;
   /** Called while waiting in Argus's face-check line. */
   onQueue?: (position: number, waitSeconds: number) => void;
-  /** Called while the phone's location is being read (before the camera starts). */
-  onLocating?: () => void;
+  /** The phone's position for Argus's venue check (from LocationWatch.get()). */
+  location: ArgusLocation;
   /** Called once the photos are sent and Argus is checking. */
   onChecking?: () => void;
   signal?: AbortSignal;
@@ -125,60 +125,120 @@ function beep() {
 
 const LOCATION_WAIT_MS = 8000;
 const GOOD_ACCURACY_M = 20;
+const FRESH_MS = 30000;
 
 /**
- * The phone's position for Argus's venue check: the most accurate reading within a few seconds
- * (stops early once a reading is within GOOD_ACCURACY_M). Argus decides whether it is inside the venue.
+ * Watches the phone's position for Argus's venue check. Start it early (e.g. when the check-in dialog opens and
+ * location is already allowed) and the reading is usually ready by the time the student taps Start.
+ * `get()` gives the most accurate reading from the last FRESH_MS: at once if one is within GOOD_ACCURACY_M or
+ * the watch has run for LOCATION_WAIT_MS, otherwise as soon as either is true. Argus decides if it is inside.
  */
-export function readLocation(signal?: AbortSignal): Promise<ArgusLocation> {
-  return new Promise((resolve, reject) => {
+export class LocationWatch {
+  private readings: (ArgusLocation & { at: number })[] = [];
+  private startedAt = 0;
+  private id: number | null = null;
+  private error: Error | null = null;
+  private listeners = new Set<() => void>();
+
+  start() {
+    if (this.id !== null) return;
     if (!navigator.geolocation) {
-      reject(new Error("This browser can't share your location, so attendance can't be confirmed."));
+      this.error = new Error("This browser can't share your location, so attendance can't be confirmed.");
       return;
     }
-    let best: ArgusLocation | null = null;
-    let done = false;
-    const finish = (err?: Error) => {
-      if (done) return;
-      done = true;
-      navigator.geolocation.clearWatch(id);
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      if (err) reject(err);
-      else if (best) resolve(best);
-      else
-        reject(
-          new Error(
-            "Couldn't get your location. Turn on Location / GPS for this browser and try again.",
-          ),
-        );
-    };
-    const onAbort = () => finish(new CheckinCancelledError());
-    const id = navigator.geolocation.watchPosition(
+    this.startedAt = Date.now();
+    this.error = null;
+    this.id = navigator.geolocation.watchPosition(
       (p) => {
-        const reading = {
+        const now = Date.now();
+        this.readings = this.readings.filter((r) => now - r.at < FRESH_MS);
+        this.readings.push({
           lat: p.coords.latitude,
           lng: p.coords.longitude,
           accuracy: Math.max(1, p.coords.accuracy),
-        };
-        if (!best || reading.accuracy < best.accuracy) best = reading;
-        if (best.accuracy <= GOOD_ACCURACY_M) finish();
+          at: now,
+        });
+        this.notify();
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
-          finish(
-            new Error(
-              "Location access is blocked. Allow location for this site in your browser settings, then try again. It's needed to confirm you're at the venue.",
-            ),
+          this.error = new Error(
+            "Location access is blocked. Allow location for this site in your browser settings, then try again. It's needed to confirm you're at the venue.",
           );
+          this.stop();
+          this.notify();
         }
-        // Other errors (timeout, unavailable): keep waiting for a reading until the time is up.
+        // Timeout / unavailable: keep watching; get() gives up after LOCATION_WAIT_MS.
       },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: LOCATION_WAIT_MS },
+      { enableHighAccuracy: true, maximumAge: 0 },
     );
-    const timer = setTimeout(() => finish(), LOCATION_WAIT_MS);
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
+  }
+
+  stop() {
+    if (this.id !== null) navigator.geolocation.clearWatch(this.id);
+    this.id = null;
+  }
+
+  private best(): ArgusLocation | null {
+    const now = Date.now();
+    let best: ArgusLocation | null = null;
+    for (const r of this.readings) {
+      if (now - r.at < FRESH_MS && (!best || r.accuracy < best.accuracy)) {
+        best = { lat: r.lat, lng: r.lng, accuracy: r.accuracy };
+      }
+    }
+    return best;
+  }
+
+  private notify() {
+    this.listeners.forEach((fn) => fn());
+  }
+
+  get(signal?: AbortSignal): Promise<ArgusLocation> {
+    this.start();
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) return reject(new CheckinCancelledError());
+      const done = (fn: () => void) => {
+        this.listeners.delete(check);
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+        fn();
+      };
+      const giveUp = () => {
+        const best = this.best();
+        done(() =>
+          best
+            ? resolve(best)
+            : reject(
+                new Error(
+                  "Couldn't get your location. Turn on Location / GPS for this browser and try again.",
+                ),
+              ),
+        );
+      };
+      const check = () => {
+        if (this.error) return done(() => reject(this.error));
+        const best = this.best();
+        if (best && best.accuracy <= GOOD_ACCURACY_M) return done(() => resolve(best));
+        if (Date.now() - this.startedAt >= LOCATION_WAIT_MS) giveUp();
+      };
+      const onAbort = () => done(() => reject(new CheckinCancelledError()));
+      const timer = setTimeout(giveUp, Math.max(0, this.startedAt + LOCATION_WAIT_MS - Date.now()));
+      this.listeners.add(check);
+      signal?.addEventListener("abort", onAbort, { once: true });
+      check();
+    });
+  }
+}
+
+/** Whether the browser already allows location for this site (so it can be read without a prompt). */
+export async function locationAllowed(): Promise<boolean> {
+  try {
+    const status = await navigator.permissions.query({ name: "geolocation" });
+    return status.state === "granted";
+  } catch {
+    return false;
+  }
 }
 
 /** Ask the Upstride server for a pass for the signed-in student. */
@@ -198,7 +258,7 @@ export async function runArgusCheckin({
   onPrompt = () => {},
   onStep = () => {},
   onQueue,
-  onLocating = () => {},
+  location,
   onChecking = () => {},
   signal,
 }: ArgusRunOptions): Promise<ArgusResult> {
@@ -206,11 +266,7 @@ export async function runArgusCheckin({
   const say = (text: string) => onPrompt(text);
   const wait = (ms: number) => sleep(ms, signal);
 
-  // 1. Where is the phone? Argus refuses check-ins from outside the event's venue.
-  onLocating();
-  const location = await readLocation(signal);
-
-  // 2. Argus checks the pass and the location, and picks the actions (turn left/right, close eyes).
+  // 1. Argus checks the pass and the location, and picks the actions (turn left/right, close eyes).
   const start = await call<StartReply>(`${base}/start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -219,7 +275,7 @@ export async function runArgusCheckin({
   });
   if (start.status === "already") return { status: "already", name: start.name };
 
-  // 3. Camera on, follow the prompts, keep a few frames of each step.
+  // 2. Camera on, follow the prompts, keep a few frames of each step.
   beep();
   let stream: MediaStream;
   try {
@@ -302,7 +358,7 @@ export async function runArgusCheckin({
     video.srcObject = null;
   }
 
-  // 4. Argus checks the photos (same face as registered, really live) and marks attendance.
+  // 3. Argus checks the photos (same face as registered, really live) and marks attendance.
   //    Checks run one at a time, so in a crowd the student waits in line and this asks again every 2 s.
   //    Re-sending the same photos is safe: Argus gives back the same place in line.
   onChecking();

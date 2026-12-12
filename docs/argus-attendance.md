@@ -13,9 +13,16 @@ Sign in (/login) → session cookie → Give Attendance → POST /api/argus-pass
 
 Argus refuses check-ins from phones outside the event's venue (set by the admin in Argus: **Venue location →
 Set venue here**, radius 50 m by default). Upstride's part is only to read the phone's location
-(`readLocation()` in `src/lib/argus-checkin.ts`: best reading within ~8 s, high accuracy) and send it to
-Argus; Argus decides. Students see "Checking you're at the venue…", then either the camera steps or a reason
+(`LocationWatch` in `src/lib/argus-checkin.ts`: most accurate reading from the last 30 s, at most ~8 s of
+waiting, high accuracy) and send it to Argus; Argus decides. The reading overlaps the rest of check-in: it starts
+when the dialog opens if location is already allowed (otherwise on the Start tap, so there's no surprise prompt)
+and runs while the pass is fetched, so most students don't wait for it. It runs on each phone, so a crowd adds
+no load for it on Upstride or Argus. Students see "Checking you're at the venue…", then either the camera steps or a reason
 ("You are about 340 m from the venue", "Location access is blocked", "Your location is too imprecise").
+
+Argus can also require the **venue Wi-Fi**: it compares the public internet address of the check-in with the
+venue router's (set in Argus with **Add this network**). Nothing changes in Upstride for this; students must
+just be on that Wi-Fi, with mobile data, VPNs and iCloud Private Relay off ("Connect to the venue Wi-Fi…").
 
 Location comes from the student's device: fake-GPS apps and developer tools can report any position, and a web
 page can't detect that. It stops casual check-ins from outside the venue.
