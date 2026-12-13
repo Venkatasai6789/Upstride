@@ -47,7 +47,12 @@ export interface GiveAttendanceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   student: StudentProfile;
-  asOfDate: string;
+}
+
+/** Today's date on the student's device, as YYYY-MM-DD (the day Argus marks). */
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 /**
@@ -59,9 +64,10 @@ export function GiveAttendanceDialog({
   open,
   onOpenChange,
   student,
-  asOfDate,
 }: GiveAttendanceDialogProps) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  // The real date, not the dashboard's sample date; refreshed on close and on each check so it never goes stale.
+  const [checkInDate, setCheckInDate] = useState(todayIso);
   // Argus's current address, asked from Upstride when the dialog opens (undefined = still asking).
   const [argusUrl, setArgusUrl] = useState<string | null | undefined>(undefined);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -112,12 +118,14 @@ export function GiveAttendanceDialog({
       cancel();
       stopWatch();
       setPhase({ kind: "idle" });
+      setCheckInDate(todayIso());
     }
     onOpenChange(next);
   }
 
   async function start() {
     cancel();
+    setCheckInDate(todayIso());
     const controller = new AbortController();
     abortRef.current = controller;
     const { signal } = controller;
@@ -199,7 +207,7 @@ export function GiveAttendanceDialog({
         <DialogHeader>
           <DialogTitle>Give Attendance</DialogTitle>
           <DialogDescription>
-            Face check-in for {formatDate(asOfDate)} · Section {student.section}.
+            Face check-in for {formatDate(checkInDate)} · Section {student.section}.
           </DialogDescription>
         </DialogHeader>
 
@@ -215,11 +223,14 @@ export function GiveAttendanceDialog({
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">{student.fullName}</p>
+                <p className="line-clamp-2 text-sm font-semibold break-words text-ink">{student.fullName}</p>
                 <p className="truncate text-xs text-text-supporting">{student.batchLabel}</p>
+                <p className="truncate text-xs text-text-supporting tabular-nums sm:hidden">
+                  Register no. <span className="font-semibold text-ink">{registerLabel}</span>
+                </p>
               </div>
             </div>
-            <div className="shrink-0 text-right tabular-nums">
+            <div className="hidden shrink-0 text-right tabular-nums sm:block">
               <p className="text-[11px] font-medium text-text-supporting">Register no.</p>
               <p className="text-xs font-semibold text-ink">{registerLabel}</p>
             </div>
@@ -232,7 +243,7 @@ export function GiveAttendanceDialog({
               title={
                 phase.kind === "present" ? "Face verified · Attendance marked" : "Attendance already marked"
               }
-              detail={`${phase.name ?? student.fullName} · ${formatDate(asOfDate)}`}
+              detail={`${phase.name ?? student.fullName} · ${formatDate(checkInDate)}`}
             />
           ) : phase.kind === "failed" ? (
             <ResultPanel

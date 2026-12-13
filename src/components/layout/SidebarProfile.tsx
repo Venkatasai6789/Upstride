@@ -117,7 +117,7 @@ export function SidebarProfile({
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-text-primary">
+            <p className="line-clamp-2 text-sm font-semibold break-words text-text-primary">
               {student.fullName}
             </p>
             <p className="truncate text-xs text-text-supporting">

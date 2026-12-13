@@ -518,10 +518,10 @@ export function DashboardHeader({
                 align="end"
                 sideOffset={8}
                 collisionPadding={12}
-                className="w-56"
+                className="w-[min(16rem,calc(100vw-24px))]"
               >
                 <DropdownMenuLabel className="px-2.5 py-2 font-normal">
-                  <p className="truncate text-[13px] font-semibold text-text-primary">
+                  <p className="line-clamp-2 text-[13px] font-semibold break-words text-text-primary">
                     {student.fullName}
                   </p>
                   <p className="truncate text-xs text-text-supporting tabular-nums">
@@ -534,21 +534,21 @@ export function DashboardHeader({
                     onSelect={() => {
                       setActiveModal("profile");
                     }}
-                    className="cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px]"
+                    className="min-h-11 cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px] sm:min-h-0"
                   >
                     <User className="size-4 text-icon" strokeWidth={1.8} />
                     <span>My Profile</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onSelect={() => setActiveModal("attendance")}
-                    className="cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px]"
+                    className="min-h-11 cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px] sm:min-h-0"
                   >
                     <ClipboardCheck className="size-4 text-icon" strokeWidth={1.8} />
                     <span>Give Attendance</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onSelect={() => setActiveModal("settings")}
-                    className="cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px]"
+                    className="min-h-11 cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px] sm:min-h-0"
                   >
                     <Settings className="size-4 text-icon" strokeWidth={1.8} />
                     <span>Account Settings</span>
@@ -561,7 +561,7 @@ export function DashboardHeader({
                     onSelect={() => {
                       setActiveModal("signout");
                     }}
-                    className="cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px]"
+                    className="min-h-11 cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px] sm:min-h-0"
                   >
                     <LogOut className="size-4" strokeWidth={1.8} />
                     <span>Sign Out</span>
@@ -662,13 +662,13 @@ export function DashboardHeader({
           </DialogHeader>
 
           <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface-subtle p-3.5">
-            <Avatar className="size-11 border border-brand-200">
+            <Avatar className="size-11 shrink-0 border border-brand-200">
               <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-700">
                 {student.initials}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-text-primary">
+              <p className="line-clamp-2 text-sm font-semibold break-words text-text-primary">
                 {student.fullName}
               </p>
               <p className="truncate text-xs text-text-supporting">
@@ -678,19 +678,19 @@ export function DashboardHeader({
           </div>
 
           <dl className="grid grid-cols-1 gap-3 text-sm">
-            <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-2.5">
+            <div className="flex flex-col gap-0.5 border-b border-border-subtle pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <dt className="text-text-supporting">Register number</dt>
-              <dd className="font-medium text-text-primary tabular-nums">
+              <dd className="min-w-0 font-medium [overflow-wrap:anywhere] sm:text-right text-text-primary tabular-nums">
                 {student.registerNumber ?? student.id}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-2.5">
+            <div className="flex flex-col gap-0.5 border-b border-border-subtle pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <dt className="text-text-supporting">Campus email</dt>
-              <dd className="font-medium text-text-primary">{student.email}</dd>
+              <dd className="min-w-0 font-medium [overflow-wrap:anywhere] sm:text-right text-text-primary">{student.email}</dd>
             </div>
-            <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-2.5">
+            <div className="flex flex-col gap-0.5 border-b border-border-subtle pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <dt className="text-text-supporting">Programme window</dt>
-              <dd className="font-medium text-text-primary tabular-nums">
+              <dd className="min-w-0 font-medium [overflow-wrap:anywhere] sm:text-right text-text-primary tabular-nums">
                 {formatDate(student.programStartDate)} –{" "}
                 {formatDate(student.programEndDate)}
               </dd>
@@ -775,7 +775,6 @@ export function DashboardHeader({
           if (!open) setActiveModal(null);
         }}
         student={student}
-        asOfDate={asOfDate}
       />
 
       {/* Sign Out Dialog */}
