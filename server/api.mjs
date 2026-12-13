@@ -5,7 +5,7 @@
 //   POST /api/argus-url   { url, ts, sig }       → { ok }       Argus reports its new tunnel address (HMAC-signed)
 //   GET  /api/cron/cleanup (Vercel cron)         → ends timed-out sessions, deletes logs past retention
 //   POST /api/logout                             → { ok: true } clears it
-//   GET  /api/me                                 → { reg } or 401
+//   GET  /api/me                                 → { reg, name, email, picture } or 401 (from their Google account)
 //   POST /api/argus-pass  (signed in)            → { pass }     Argus check-in pass for that student
 import { phoneId, sendArgusPass, sendJson } from "./argus-pass.mjs";
 import { createArgusAddress } from "./argus-address.mjs";
@@ -80,7 +80,7 @@ export function createApi(env) {
     const cookie = auth.currentUser(req);
     if (!cookie) return { reg: null, note: null };
     const state = await sessions.touch(cookie.reg, cookie.sid, opts);
-    if (state.ok) return { reg: cookie.reg, sid: cookie.sid, note: null };
+    if (state.ok) return { reg: cookie.reg, sid: cookie.sid, profile: state.profile, note: null };
     auth.logout(req, res);
     return { reg: null, note: state.note };
   }
@@ -92,8 +92,8 @@ export function createApi(env) {
     }
 
     if (path === "/api/me" && method === "GET") {
-      const { reg } = await liveUser(req, res);
-      return reg ? sendJson(res, 200, { reg }) : sendJson(res, 401, { detail: "Not signed in." });
+      const { reg, profile } = await liveUser(req, res);
+      return reg ? sendJson(res, 200, { reg, ...profile }) : sendJson(res, 401, { detail: "Not signed in." });
     }
     if (path === "/api/heartbeat" && method === "POST") {
       const body = await readJson(req);
@@ -113,10 +113,17 @@ export function createApi(env) {
         }
         return sendJson(res, result.status, { detail: result.detail });
       }
-      const started = await sessions.start({ reg: result.reg, email: result.email, deviceId, client });
+      const started = await sessions.start({
+        reg: result.reg,
+        email: result.email,
+        name: result.name,
+        picture: result.picture,
+        deviceId,
+        client,
+      });
       if (!started.ok) return sendJson(res, started.status, { detail: started.detail });
       auth.startSession(req, res, result.reg, started.sid);
-      return sendJson(res, 200, { reg: result.reg });
+      return sendJson(res, 200, { reg: result.reg, name: result.name, email: result.email, picture: result.picture });
     }
     if (path === "/api/logout" && method === "POST") {
       const cookie = auth.currentUser(req);

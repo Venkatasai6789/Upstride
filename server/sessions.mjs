@@ -164,7 +164,7 @@ export function createSessions(db, opts = {}) {
      * Start a session for `reg` on `deviceId`. Returns { ok: true, sid } or { ok: false, status, detail }.
      * Refused (and logged) while the account is live on another device.
      */
-    async start({ reg, email, deviceId, client }) {
+    async start({ reg, email, name = null, picture = null, deviceId, client }) {
       if (!db) return { ok: false, status: 503, detail: "Sign-in storage isn't set up on this server yet." };
       const t = now();
       const sid = crypto.randomBytes(18).toString("base64url");
@@ -182,6 +182,8 @@ export function createSessions(db, opts = {}) {
           sessionId: sid,
           deviceId,
           email,
+          name,
+          picture,
           startedAt: new Date(t),
           lastSeenAt: new Date(t),
           lastActiveAt: new Date(t),
@@ -193,6 +195,7 @@ export function createSessions(db, opts = {}) {
           status: "active",
           regNo: reg,
           email,
+          name,
           startedAt: new Date(t),
           endedAt: null,
           durationSec: null,
@@ -218,7 +221,8 @@ export function createSessions(db, opts = {}) {
 
     /**
      * Is this the student's live session? Counts as "seen" (the page is open); `active` = the student did
-     * something since the last heartbeat. Returns { ok: true } or { ok: false, note } (why it ended, if known).
+     * something since the last heartbeat. Returns { ok: true, profile } (name, email and photo from their Google
+     * account) or { ok: false, note } (why it ended, if known).
      */
     async touch(reg, sid, { active = false } = {}) {
       if (!db) return { ok: false, note: null };
@@ -252,7 +256,7 @@ export function createSessions(db, opts = {}) {
           if (again.exists && again.get("sessionId") === sid) tx.update(ref, update);
         });
       }
-      return { ok: true };
+      return { ok: true, profile: { name: d.name ?? null, email: d.email ?? null, picture: d.picture ?? null } };
     },
 
     /** Sign-out button. */

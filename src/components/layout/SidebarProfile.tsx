@@ -1,11 +1,8 @@
 import { useState } from "react";
 import {
   ChevronsUpDown,
-  Eye,
-  EyeOff,
-  Lock,
+  IdCard,
   Mail,
-  Phone,
   ShieldCheck,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -20,7 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { formatDate, maskMobileNumber } from "@/lib/formatters";
+import { formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { StudentProfile } from "@/types/student";
 
@@ -41,7 +38,6 @@ export function SidebarProfile({
   expanded,
   inDrawer = false,
 }: SidebarProfileProps) {
-  const [showMobile, setShowMobile] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const triggerButton = (
@@ -87,10 +83,7 @@ export function SidebarProfile({
   return (
     <Popover
       open={popoverOpen}
-      onOpenChange={(open) => {
-        setPopoverOpen(open);
-        if (!open) setShowMobile(false);
-      }}
+      onOpenChange={setPopoverOpen}
     >
       {!expanded && !inDrawer ? (
         <Tooltip>
@@ -137,52 +130,12 @@ export function SidebarProfile({
 
         <div className="flex flex-col gap-2.5 text-xs">
           <div className="flex items-center gap-2 text-text-secondary">
+            <IdCard className="size-3.5 shrink-0 text-icon" strokeWidth={1.8} />
+            <span className="truncate tabular-nums">{student.registerNumber ?? student.id}</span>
+          </div>
+          <div className="flex items-center gap-2 text-text-secondary">
             <Mail className="size-3.5 shrink-0 text-icon" strokeWidth={1.8} />
             <span className="truncate">{student.email}</span>
-          </div>
-
-          <div className="rounded-[8px] border border-border bg-surface-subtle p-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-secondary">
-                <Phone className="size-3 shrink-0 text-icon" strokeWidth={1.8} />
-                Registered mobile
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] text-text-supporting">
-                <Lock className="size-3 shrink-0 text-icon" strokeWidth={1.8} />
-                Visible only to you
-              </span>
-            </div>
-
-            <div className="mt-1.5 flex items-center justify-between gap-2">
-              <span className="text-[13px] font-medium text-text-primary tabular-nums">
-                {showMobile
-                  ? student.registeredMobile
-                  : maskMobileNumber(student.registeredMobile)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowMobile((prev) => !prev)}
-                aria-pressed={showMobile}
-                aria-label={
-                  showMobile
-                    ? "Mask registered mobile number"
-                    : "Reveal registered mobile number"
-                }
-                className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-border bg-surface px-2 text-[11px] font-medium text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-              >
-                {showMobile ? (
-                  <>
-                    <EyeOff className="size-3" strokeWidth={1.8} />
-                    <span>Hide</span>
-                  </>
-                ) : (
-                  <>
-                    <Eye className="size-3" strokeWidth={1.8} />
-                    <span>Show</span>
-                  </>
-                )}
-              </button>
-            </div>
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-text-supporting">

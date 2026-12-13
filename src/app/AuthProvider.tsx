@@ -2,7 +2,16 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { LandingPage } from "@/pages/LandingPage";
+import type { StudentIdentity } from "@/lib/student-identity";
 import { AuthContext, useAuth, type AuthState, type AuthStatus } from "./auth-context";
+
+/** The server's /api/me and /api/session answer: register number plus name, email and photo from Google. */
+function toIdentity(body: unknown): StudentIdentity | null {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const reg = text(b.reg);
+  return reg ? { reg, name: text(b.name), email: text(b.email), picture: text(b.picture) } : null;
+}
 
 async function readDetail(res: Response, fallback: string) {
   try {
@@ -69,17 +78,18 @@ function useHeartbeat(enabled: boolean, onEnded: (detail: string | null) => void
 /** Session lives in an HttpOnly cookie set by the server; the page only asks who is signed in. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
-  const [reg, setReg] = useState<string | null>(null);
+  const [identity, setIdentity] = useState<StudentIdentity | null>(null);
+  const reg = identity?.reg ?? null;
   const [endedNotice, setEndedNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     fetch("/api/me", { credentials: "same-origin" })
-      .then(async (res) => (res.ok ? ((await res.json()) as { reg: string }) : null))
+      .then(async (res) => (res.ok ? toIdentity(await res.json()) : null))
       .catch(() => null)
       .then((me) => {
         if (!alive) return;
-        setReg(me?.reg ?? null);
+        setIdentity(me);
         setStatus(me ? "signedIn" : "signedOut");
       });
     return () => {
@@ -107,15 +117,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await firebase.signOutOfGoogle(); // let them pick another account next time
       throw new Error(detail);
     }
-    const body = (await res.json()) as { reg: string };
-    setReg(body.reg);
+    setIdentity(toIdentity(await res.json()));
     setEndedNotice(null);
     setStatus("signedIn");
     return true;
   }, []);
 
   const onEnded = useCallback((detail: string | null) => {
-    setReg(null);
+    setIdentity(null);
     setEndedNotice(detail || "Your session has ended. Sign in again to continue.");
     setStatus("signedOut");
   }, []);
@@ -127,14 +136,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
       await import("@/lib/firebase").then((f) => f.signOutOfGoogle()).catch(() => undefined);
     } finally {
-      setReg(null);
+      setIdentity(null);
       setStatus("signedOut");
     }
   }, []);
 
   const value = useMemo<AuthState>(
-    () => ({ status, reg, signInWithGoogle, logout, endedNotice, dismissEndedNotice }),
-    [status, reg, signInWithGoogle, logout, endedNotice, dismissEndedNotice],
+    () => ({ status, reg, identity, signInWithGoogle, logout, endedNotice, dismissEndedNotice }),
+    [status, reg, identity, signInWithGoogle, logout, endedNotice, dismissEndedNotice],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

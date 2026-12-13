@@ -37,7 +37,10 @@ export function createFirebaseCheck(auth) {
       if (!fromGoogle || token.email_verified !== true || !reg) {
         return { ok: false, status: 403, reason: "not_college_account", detail: NOT_COLLEGE, email };
       }
-      return { ok: true, reg, email };
+      // Name and photo from the Google account, shown in the student's own profile.
+      const name = typeof token.name === "string" ? token.name.trim().slice(0, 120) : "";
+      const picture = typeof token.picture === "string" && token.picture.startsWith("https://") ? token.picture : "";
+      return { ok: true, reg, email, name: name || null, picture: picture || null };
     },
   };
 }

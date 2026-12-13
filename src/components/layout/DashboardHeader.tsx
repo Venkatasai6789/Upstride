@@ -8,10 +8,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   ClipboardList,
-  Eye,
-  EyeOff,
   FileCheck2,
-  Lock,
   LogOut,
   Menu,
   Search,
@@ -52,7 +49,6 @@ import type { SearchResultItem } from "@/hooks/useDashboardData";
 import {
   formatDate,
   formatRelativeTimestamp,
-  maskMobileNumber,
 } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { AttendancePolicy } from "@/types/dashboard";
@@ -138,7 +134,6 @@ export function DashboardHeader({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
-  const [revealMobileInDialog, setRevealMobileInDialog] = useState(false);
   const [emailAlertsEnabled, setEmailAlertsEnabled] = useState(true);
   const [sessionRemindersEnabled, setSessionRemindersEnabled] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
@@ -529,15 +524,14 @@ export function DashboardHeader({
                   <p className="truncate text-[13px] font-semibold text-text-primary">
                     {student.fullName}
                   </p>
-                  <p className="truncate text-xs text-text-supporting">
-                    Section {student.section} · {student.email}
+                  <p className="truncate text-xs text-text-supporting tabular-nums">
+                    {student.registerNumber ?? student.id} · Section {student.section}
                   </p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuItem
                     onSelect={() => {
-                      setRevealMobileInDialog(false);
                       setActiveModal("profile");
                     }}
                     className="cursor-pointer gap-2 rounded-[6px] px-2.5 py-2 text-[13px]"
@@ -685,6 +679,12 @@ export function DashboardHeader({
 
           <dl className="grid grid-cols-1 gap-3 text-sm">
             <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-2.5">
+              <dt className="text-text-supporting">Register number</dt>
+              <dd className="font-medium text-text-primary tabular-nums">
+                {student.registerNumber ?? student.id}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-2.5">
               <dt className="text-text-supporting">Campus email</dt>
               <dd className="font-medium text-text-primary">{student.email}</dd>
             </div>
@@ -694,42 +694,6 @@ export function DashboardHeader({
                 {formatDate(student.programStartDate)} –{" "}
                 {formatDate(student.programEndDate)}
               </dd>
-            </div>
-            <div className="flex flex-col gap-1.5 rounded-[8px] border border-border bg-surface-subtle p-3">
-              <div className="flex items-center justify-between">
-                <dt className="text-xs font-medium text-text-secondary">
-                  Registered mobile
-                </dt>
-                <span className="inline-flex items-center gap-1 text-[11px] text-text-supporting">
-                  <Lock className="size-3" strokeWidth={1.8} />
-                  Visible only to you
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <dd className="text-sm font-medium text-text-primary tabular-nums">
-                  {revealMobileInDialog
-                    ? student.registeredMobile
-                    : maskMobileNumber(student.registeredMobile)}
-                </dd>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setRevealMobileInDialog((p) => !p)}
-                >
-                  {revealMobileInDialog ? (
-                    <>
-                      <EyeOff className="size-3.5" strokeWidth={1.8} />
-                      <span>Hide</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="size-3.5" strokeWidth={1.8} />
-                      <span>Show</span>
-                    </>
-                  )}
-                </Button>
-              </div>
             </div>
           </dl>
 

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/app/auth-context";
 import { NAVIGATION_ITEMS } from "@/data/navigation";
+import { displayName, initialsOf, shortNameOf } from "@/lib/student-identity";
 import type { UseDashboardDataReturn } from "@/hooks/useDashboardData";
 import { AppSidebar } from "./AppSidebar";
 import { DashboardHeader } from "./DashboardHeader";
@@ -30,12 +31,23 @@ export function DashboardLayout({
   // Collapsed icon rail (76px) by default on desktop per Design System §6 & §16
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { reg } = useAuth();
-  // The register number comes from the signed-in session; the rest of the profile is still sample data.
-  const student = useMemo(
-    () => (reg ? { ...data.dataset.student, registerNumber: reg } : data.dataset.student),
-    [data.dataset.student, reg],
-  );
+  const { identity } = useAuth();
+  // Name, register number, email and photo come from the signed-in student's Google account; the rest of the
+  // profile (mobile, dates) is still sample data until real student records exist.
+  const student = useMemo(() => {
+    if (!identity) return data.dataset.student;
+    const fullName = displayName(identity.name, identity.reg);
+    return {
+      ...data.dataset.student,
+      id: identity.reg,
+      registerNumber: identity.reg,
+      fullName,
+      shortName: shortNameOf(fullName),
+      initials: initialsOf(fullName),
+      email: identity.email ?? data.dataset.student.email,
+      avatarUrl: identity.picture ?? undefined,
+    };
+  }, [data.dataset.student, identity]);
 
   const activeNav =
     NAVIGATION_ITEMS.find((item) =>
