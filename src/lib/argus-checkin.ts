@@ -3,13 +3,20 @@
  * Typed port of face-attendance/docs/upstride/argus-checkin.js: same steps, timing and API.
  *
  * Flow: Upstride server signs a pass while the phone reads its location (in parallel) → Argus `/start`
- * checks the venue and picks random actions → camera steps →
+ * checks the venue and picks 2 random steps (look straight / turn left / turn right) → camera steps, with a
+ * beep after each →
  * photos sent to `/finish` → poll `/result/<job>` while Argus works through its face-check queue.
  * Errors are thrown as `Error` with a readable message (closed window, expired pass, camera blocked…).
  */
 
-export type ArgusAction = "left" | "right" | "blink";
-export type ArgusStep = "front" | ArgusAction;
+/** Argus asks for 2 different steps from these, in random order (e.g. front + left, right + left). */
+export type ArgusStep = "front" | "left" | "right";
+/** @deprecated kept for older imports; same as ArgusStep. */
+export type ArgusAction = ArgusStep;
+
+const TICK_MS = 1000; // one countdown second
+const STEP_SECS = 3; // countdown per step (the first step gets one more)
+const LOOK_BACK_MS = 1500; // pause after a step so the student can look back at the screen
 
 export interface ArgusResult {
   status: "present" | "already" | "failed";
@@ -43,7 +50,7 @@ interface StartReply {
   name: string;
   event: { id: number; name: string; session: number };
   token: string;
-  order: ArgusAction[];
+  order: ArgusStep[];
 }
 
 interface PendingReply {
@@ -103,21 +110,31 @@ async function call<T>(url: string, init: RequestInit = {}, service = "Argus"): 
 }
 
 let audio: AudioContext | null = null;
-function beep() {
+/** beep(): start. beep(true): a step is done (two rising tones), heard even with the head turned away. */
+function beep(done = false) {
   try {
     const Ctx =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
-    audio = audio ?? new Ctx();
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.frequency.value = 880;
-    gain.gain.value = 0.15;
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    osc.start();
-    osc.stop(audio.currentTime + 0.25);
+    const ctx = (audio = audio ?? new Ctx());
+    if (ctx.state === "suspended") void ctx.resume();
+    const tone = (freq: number, at: number, len: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.value = 0.18;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + at);
+      osc.stop(ctx.currentTime + at + len);
+    };
+    if (done) {
+      tone(660, 0, 0.12);
+      tone(990, 0.15, 0.18);
+    } else {
+      tone(880, 0, 0.25);
+    }
   } catch {
     /* no sound */
   }
@@ -325,7 +342,7 @@ export async function runArgusCheckin({
   const countdown = async (text: string, secs: number) => {
     for (let i = secs; i > 0; i--) {
       say(`${text}  ${i}`);
-      await wait(700);
+      await wait(TICK_MS);
     }
     say(text);
   };
@@ -341,26 +358,21 @@ export async function runArgusCheckin({
   try {
     video.srcObject = stream;
     await video.play();
-    onStep("front");
-    await countdown(`${start.name}: look straight at the camera`, 3);
-    add("front", await burst(2, 200));
-    for (const act of start.order) {
-      onStep(act);
-      if (act === "left" || act === "right") {
-        await countdown(act === "left" ? "Turn your head LEFT" : "Turn your head RIGHT", 2);
-        add(act, await burst(3, 200));
-        say("Look straight again");
-        await wait(900);
-      } else {
-        // "blink": close eyes twice
-        for (const n of ["blink1", "blink2"] as const) {
-          await countdown(n === "blink1" ? "Close your eyes now" : "Close your eyes again", 2);
-          await wait(400);
-          add(n, await burst(3, 180));
-          beep();
-          say("Open your eyes");
-          await wait(1100);
-        }
+    // Exactly the 2 steps Argus asked for, e.g. ["front", "left"] or ["right", "left"].
+    const steps = start.order;
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      const first = i === 0;
+      const last = i === steps.length - 1;
+      onStep(step);
+      const text =
+        step === "front" ? "Look straight at the camera" : `Turn your head ${step.toUpperCase()}`;
+      await countdown(first ? `${start.name}: ${text}` : text, first ? STEP_SECS + 1 : STEP_SECS);
+      add(step, await burst(3, 250));
+      beep(true); // step done: the student may be turned away, so tell them by sound
+      if (!last) {
+        say("Done. Look at the screen");
+        await wait(LOOK_BACK_MS);
       }
     }
   } finally {
